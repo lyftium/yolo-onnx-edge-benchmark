@@ -1,0 +1,193 @@
+{
+  "schema": "lyftium.yolo_edge_benchmark.v1",
+  "model": "yolo11n.pt",
+  "hardware": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "threads": 4
+  },
+  "versions": {
+    "python": "3.11.3",
+    "torch": "2.14.1",
+    "onnx": "1.17.0",
+    "onnxruntime": "1.31.0"
+  },
+  "available_ort_providers": [
+    "CoreMLExecutionProvider",
+    "AzureExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "config": {
+    "warmup": 5,
+    "iters": 30
+  },
+  "resolutions": [
+    {
+      "imgsz": 640,
+      "input_source": "bus.jpg",
+      "reference_detections": 5,
+      "backends": [
+        {
+          "backend": "pytorch_cpu_fp32",
+          "precision": "FP32",
+          "size_mb": 5.35,
+          "n_iters": 30,
+          "p50_ms": 77.552,
+          "p95_ms": 109.042,
+          "mean_ms": 81.433,
+          "fps_p50": 12.89,
+          "max_abs_diff": 0.0,
+          "cosine_sim": 1.0,
+          "detection_parity": {
+            "ref_count": 5,
+            "cand_count": 5,
+            "matched_count": 5,
+            "recall_vs_ref": 1.0,
+            "mean_matched_iou": 1.0
+          }
+        },
+        {
+          "backend": "onnxruntime_cpu_fp32",
+          "precision": "FP32",
+          "size_mb": 10.21,
+          "n_iters": 30,
+          "p50_ms": 46.875,
+          "p95_ms": 48.154,
+          "mean_ms": 46.739,
+          "fps_p50": 21.33,
+          "max_abs_diff": 0.00146,
+          "cosine_sim": 1.0,
+          "detection_parity": {
+            "ref_count": 5,
+            "cand_count": 5,
+            "matched_count": 5,
+            "recall_vs_ref": 1.0,
+            "mean_matched_iou": 1.0
+          }
+        },
+        {
+          "backend": "onnxruntime_cpu_int8_dynamic",
+          "precision": "INT8-dynamic",
+          "size_mb": 2.89,
+          "n_iters": 30,
+          "p50_ms": 46.449,
+          "p95_ms": 62.38,
+          "mean_ms": 51.283,
+          "fps_p50": 21.53,
+          "max_abs_diff": 368.96857,
+          "cosine_sim": 0.999215,
+          "detection_parity": {
+            "ref_count": 5,
+            "cand_count": 5,
+            "matched_count": 5,
+            "recall_vs_ref": 1.0,
+            "mean_matched_iou": 0.9864
+          }
+        },
+        {
+          "backend": "onnxruntime_coreml_fp32",
+          "precision": "FP32 (CoreML)",
+          "size_mb": 10.21,
+          "n_iters": 30,
+          "p50_ms": 17.042,
+          "p95_ms": 21.653,
+          "mean_ms": 17.457,
+          "fps_p50": 58.68,
+          "max_abs_diff": 7.68967,
+          "cosine_sim": 0.999999,
+          "detection_parity": {
+            "ref_count": 5,
+            "cand_count": 5,
+            "matched_count": 5,
+            "recall_vs_ref": 1.0,
+            "mean_matched_iou": 0.9982
+          }
+        }
+      ]
+    },
+    {
+      "imgsz": 320,
+      "input_source": "bus.jpg",
+      "reference_detections": 5,
+      "backends": [
+        {
+          "backend": "pytorch_cpu_fp32",
+          "precision": "FP32",
+          "size_mb": 5.35,
+          "n_iters": 30,
+          "p50_ms": 26.734,
+          "p95_ms": 31.415,
+          "mean_ms": 27.388,
+          "fps_p50": 37.41,
+          "max_abs_diff": 0.0,
+          "cosine_sim": 1.0,
+          "detection_parity": {
+            "ref_count": 5,
+            "cand_count": 5,
+            "matched_count": 5,
+            "recall_vs_ref": 1.0,
+            "mean_matched_iou": 1.0
+          }
+        },
+        {
+          "backend": "onnxruntime_cpu_fp32",
+          "precision": "FP32",
+          "size_mb": 10.09,
+          "n_iters": 30,
+          "p50_ms": 12.991,
+          "p95_ms": 15.438,
+          "mean_ms": 13.364,
+          "fps_p50": 76.98,
+          "max_abs_diff": 0.00215,
+          "cosine_sim": 1.0,
+          "detection_parity": {
+            "ref_count": 5,
+            "cand_count": 5,
+            "matched_count": 5,
+            "recall_vs_ref": 1.0,
+            "mean_matched_iou": 1.0
+          }
+        },
+        {
+          "backend": "onnxruntime_cpu_int8_dynamic",
+          "precision": "INT8-dynamic",
+          "size_mb": 2.77,
+          "n_iters": 30,
+          "p50_ms": 13.846,
+          "p95_ms": 14.581,
+          "mean_ms": 13.858,
+          "fps_p50": 72.22,
+          "max_abs_diff": 131.82181,
+          "cosine_sim": 0.998838,
+          "detection_parity": {
+            "ref_count": 5,
+            "cand_count": 5,
+            "matched_count": 5,
+            "recall_vs_ref": 1.0,
+            "mean_matched_iou": 0.9708
+          }
+        },
+        {
+          "backend": "onnxruntime_coreml_fp32",
+          "precision": "FP32 (CoreML)",
+          "size_mb": 10.09,
+          "n_iters": 30,
+          "p50_ms": 5.872,
+          "p95_ms": 10.783,
+          "mean_ms": 6.061,
+          "fps_p50": 170.29,
+          "max_abs_diff": 10.23963,
+          "cosine_sim": 0.999999,
+          "detection_parity": {
+            "ref_count": 5,
+            "cand_count": 5,
+            "matched_count": 5,
+            "recall_vs_ref": 1.0,
+            "mean_matched_iou": 0.9966
+          }
+        }
+      ]
+    }
+  ]
+}

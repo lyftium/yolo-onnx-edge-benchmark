@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yolo-onnx-edge-benchmark"
+version = "0.1.0"
+description = "Reproducible PyTorch vs. ONNX Runtime (FP32 / INT8 PTQ / CoreML) latency, footprint, and box-IoU parity benchmark for edge object detection."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+dependencies = [
+    "numpy>=1.24",
+]
+
+[project.optional-dependencies]
+bench = [
+    "ultralytics>=8.3",
+    "onnx>=1.16",
+    "onnxruntime>=1.19",
+]
+dev = [
+    "pytest>=8.0",
+]
+
+[project.scripts]
+yolo-edge-bench = "yolo_edge_bench.benchmark:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
