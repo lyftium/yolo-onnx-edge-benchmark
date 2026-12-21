@@ -51,6 +51,14 @@ A pure-NumPy 6-state constant-velocity Kalman filter (`[cx, cy, w, h, vx, vy]`) 
 | Combined `320×320` CoreML + Kalman budget | **`~4.49 ms/frame` (`~223 FPS`)** |
 | Combined `320×320` CPU Mixed INT8-QDQ + Kalman | **`~9.12 ms/frame` (`~110 FPS`)** |
 
+### 4. Model Lifecycle Registry & Automated CI Promotion Gate
+
+To prevent silent quantization regressions from reaching target hardware, [`src/yolo_edge_bench/registry.py`](src/yolo_edge_bench/registry.py) (`yolo-edge-gate`) hashes the model, hardware, runtime versions, and evaluation config (`config_sha256`) and promotes or blocks each runtime artifact into [`results/model_registry.json`](results/model_registry.json) (`sandbox_rejected` vs. `candidate_verified`):
+
+- **Blocked in sandbox (`sandbox_rejected`):** `onnxruntime_cpu_int8_static_qdq` at both `640²` (`recall_vs_ref=0.00 < 1.00`) and `320²` (`recall_vs_ref=0.60 < 1.00`, `mean_iou=0.8593 < 0.95`), plus `onnxruntime_cpu_fp32` / `int8_dynamic` (miss latency/speedup budgets).
+- **Promoted (`candidate_verified`):** `onnxruntime_cpu_int8_qdq_fp32_head` and `onnxruntime_coreml_fp32` at both `640²` and `320²`.
+- **CI drift check:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) re-runs `yolo-edge-gate` on every push and asserts exact parity with `results/model_registry.json`.
+
 ---
 
 ## Practical Takeaways

@@ -21,6 +21,7 @@ jobs:
       - name: Run unit tests and schema validation
         run: |
           pytest -q
+          yolo-edge-gate --input results/edge_benchmark.json --out /tmp/reg_check.json
           python3 -c '
           import json
           from pathlib import Path
@@ -30,5 +31,8 @@ jobs:
           for r in data["resolutions"]:
               assert any(b["backend"] == "pytorch_cpu_fp32" for b in r["backends"])
               assert any(b["backend"] == "onnxruntime_cpu_fp32" for b in r["backends"])
-          print("Schema OK:", data["model"], [r["imgsz"] for r in data["resolutions"]])
+          reg_disk = json.loads(Path("results/model_registry.json").read_text())
+          reg_live = json.loads(Path("/tmp/reg_check.json").read_text())
+          assert reg_disk == reg_live, "Committed model_registry.json drifted from benchmark receipt"
+          print("Schema & Registry Parity OK:", reg_disk["config_sha256"], reg_disk["summary"])
           '
