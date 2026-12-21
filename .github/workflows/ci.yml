@@ -36,3 +36,8 @@ jobs:
           assert reg_disk == reg_live, "Committed model_registry.json drifted from benchmark receipt"
           print("Schema & Registry Parity OK:", reg_disk["config_sha256"], reg_disk["summary"])
           '
+      - name: Compile and verify C++17 Kalman tracker (-O3 -Werror)
+        run: |
+          mkdir -p build
+          g++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_tracker.cpp -o build/bench_tracker
+          ./build/bench_tracker

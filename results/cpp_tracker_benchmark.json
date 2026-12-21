@@ -1,0 +1,14 @@
+{
+  "schema": "lyftium.cpp_kalman_tracker_benchmark.v1",
+  "language": "C++17 (-O3)",
+  "n_frames": 60,
+  "n_targets": 6,
+  "occlusion_frames": 3,
+  "timed_frames": 12000,
+  "id_switches": 0,
+  "track_recall": 1.0000,
+  "p50_us": 0.8750,
+  "p95_us": 0.9580,
+  "mean_us": 0.8725,
+  "p50_ms": 0.0009
+}

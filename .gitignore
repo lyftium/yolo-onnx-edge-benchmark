@@ -4,6 +4,7 @@ __pycache__/
 *.pt
 *.onnx
 artifacts/
+build/
 .pytest_cache/
 dist/
 *.egg-info/

@@ -39,17 +39,16 @@ Measured directly from [`results/edge_benchmark.json`](results/edge_benchmark.js
 | `onnxruntime_cpu_int8_qdq_fp32_head` | **INT8-QDQ (FP32 head)** | **4.16** | **8.93** | **9.15** | **111.96** | **3.11×** | 0.997524 | **5/5** *(6 cand)* | **0.9654** |
 | `onnxruntime_coreml_fp32` | FP32 (CoreML) | 10.09 | **4.29** | **7.57** | **232.88** | **6.46×** | 0.999999 | **5/5** | **0.9966** |
 
-### 3. Detect + Track Budget (`EdgeKalmanTracker`)
+### 3. Detect + Track Budget (`EdgeKalmanTracker` — Python/NumPy vs. C++17 `-O3`)
 
-A pure-NumPy 6-state constant-velocity Kalman filter (`[cx, cy, w, h, vx, vy]`) + class-aware IoU association evaluated over **60 frames × 6 moving targets** with a **3-frame full detection dropout** on 2 targets:
+A 6-state constant-velocity Kalman filter (`[cx, cy, w, h, vx, vy]`) + class-aware IoU association implemented identically in **Python/NumPy** ([`src/yolo_edge_bench/tracker.py`](src/yolo_edge_bench/tracker.py)) and zero-allocation **header-only C++17** ([`cpp/kalman_tracker.hpp`](cpp/kalman_tracker.hpp), fixed-size `std::array` matrices, compiled with `-std=c++17 -O3 -Wall -Wextra -Werror`), evaluated over **60 frames × 6 moving targets** with a **3-frame full detection dropout** on 2 targets:
 
-| Metric | Measured Result |
-|---|---|
-| Tracker update `p50` / `p95` latency | **`0.191 ms`** / **`0.206 ms`** (`191 µs`/frame) |
-| ID switches across 3-frame occlusion | **`0`** |
-| Visible target track recall (`IoU ≥ 0.50`) | **`1.0000`** |
-| Combined `320×320` CoreML + Kalman budget | **`~4.49 ms/frame` (`~223 FPS`)** |
-| Combined `320×320` CPU Mixed INT8-QDQ + Kalman | **`~9.12 ms/frame` (`~110 FPS`)** |
+| Implementation | p50 / frame | p95 / frame | Speedup | ID Switches | Track Recall (`IoU ≥ 0.50`) | Raw Receipt |
+|---|---:|---:|---:|---:|---:|---|
+| Python / NumPy (`tracker.py`) | `191.0 µs` (`0.191 ms`) | `206.0 µs` | 1.0× | **0** | **1.0000** | [`results/edge_benchmark.json`](results/edge_benchmark.json) |
+| **C++17 `-O3`** (`kalman_tracker.hpp`, 12,000 timed frames) | **`0.875 µs`** (`0.0009 ms`) | **`0.958 µs`** | **`218×`** | **0** | **1.0000** | [`results/cpp_tracker_benchmark.json`](results/cpp_tracker_benchmark.json) |
+
+Combined `320×320` edge Detect + Track budget on M1 Pro: **`~4.29 ms/frame` (`~233 FPS`)** with CoreML + C++17 tracker, or **`~8.93 ms/frame` (`~112 FPS`)** with CPU Mixed INT8-QDQ + C++17 tracker.
 
 ### 4. Model Lifecycle Registry & Automated CI Promotion Gate
 
@@ -81,8 +80,13 @@ pip install -e ".[bench,dev]"
 # Run deterministic unit & Kalman tracker tests (CPU-only, no model downloads)
 pytest -q
 
+# Compile & run the zero-dependency C++17 Kalman tracker benchmark (-O3 -Werror)
+mkdir -p build && c++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_tracker.cpp -o build/bench_tracker
+./build/bench_tracker --out results/cpp_tracker_benchmark.json
+
 # Re-run the full PyTorch -> ONNX FP32 / Dynamic INT8 / Static QDQ / Mixed QDQ / CoreML + Tracker benchmark
 yolo-edge-bench --model yolo11n.pt --imgsz 640 320 --warmup 5 --iters 30 --threads 4 --out results/edge_benchmark.json
+yolo-edge-gate --input results/edge_benchmark.json --out results/model_registry.json
 ```
 
 ---
