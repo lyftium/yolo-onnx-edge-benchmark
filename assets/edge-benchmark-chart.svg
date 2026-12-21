@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 264" width="1200" height="264" role="img" aria-label="YOLO11n ONNX Edge Latency and Mixed-Precision INT8 QDQ Detection Recovery Benchmark">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060913" />
+      <stop offset="100%" stop-color="#0A1020" />
+    </linearGradient>
+  </defs>
+  <rect x="1" y="1" width="1198" height="262" rx="10" fill="url(#bg)" stroke="#1E293B" stroke-width="1.5" />
+
+  <!-- Panel A: 320x320 Edge Latency -->
+  <g transform="translate(14, 14)">
+    <rect x="0" y="0" width="578" height="236" rx="7" fill="#08101F" stroke="#164E63" stroke-width="1" />
+    <text x="16" y="26" fill="#00F0FF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">FIG. 4A · YOLO11n 320×320 EDGE LATENCY (p50 ms, M1 Pro)</text>
+    <line x1="16" y1="38" x2="562" y2="38" stroke="#1E293B" stroke-width="1" />
+    <text x="16" y="71" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">PyTorch FP32</text>
+    <rect x="172" y="58" width="235.0" height="18" rx="3" fill="#64748B" fill-opacity="0.88" />
+    <text x="415.0" y="71" fill="#64748B" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">27.75 ms · 36 FPS (1.00×)</text>
+    <text x="16" y="103" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">ONNX CPU FP32</text>
+    <rect x="172" y="90" width="105.5" height="18" rx="3" fill="#38BDF8" fill-opacity="0.88" />
+    <text x="285.5" y="103" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">12.46 ms · 80 FPS (2.23×)</text>
+    <text x="16" y="135" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">INT8 Dynamic</text>
+    <rect x="172" y="122" width="117.5" height="18" rx="3" fill="#94A3B8" fill-opacity="0.88" />
+    <text x="297.5" y="135" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">13.87 ms · 72 FPS (2.00×)</text>
+    <text x="16" y="167" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">INT8 QDQ (FP32 head)</text>
+    <rect x="172" y="154" width="75.6" height="18" rx="3" fill="#10B981" fill-opacity="0.88" />
+    <text x="255.6" y="167" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">8.93 ms · 112 FPS (3.11×)</text>
+    <text x="16" y="199" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">CoreML FP32</text>
+    <rect x="172" y="186" width="36.4" height="18" rx="3" fill="#00F0FF" fill-opacity="0.88" />
+    <text x="216.4" y="199" fill="#00F0FF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11" font-weight="700">4.29 ms · 233 FPS (6.46×)</text>
+    <text x="16" y="224" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">+ Kalman/IoU tracker (6 targets, 3-frame occlusion): 0.191 ms/frame · 0 ID switches</text>
+  </g>
+
+  <!-- Panel B: 640x640 Mixed-Precision INT8 QDQ Recovery -->
+  <g transform="translate(608, 14)">
+    <rect x="0" y="0" width="578" height="236" rx="7" fill="#08101F" stroke="#1E3A5F" stroke-width="1" />
+    <text x="16" y="26" fill="#FFD21E" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11.5" font-weight="700">FIG. 4B · 640×640 DETECTION RECOVERY: FULL vs FP32-HEAD QDQ</text>
+    <line x1="16" y1="38" x2="562" y2="38" stroke="#1E293B" stroke-width="1" />
+    <text x="16" y="75" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">ONNX FP32</text>
+    <rect x="172" y="62" width="180" height="18" rx="3" fill="#111C2E" />
+    <rect x="172" y="62" width="180.0" height="18" rx="3" fill="#38BDF8" fill-opacity="0.9" />
+    <text x="360" y="75" fill="#38BDF8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700">5/5 · IoU 1.000</text>
+    <text x="16" y="113" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">Full INT8 QDQ</text>
+    <rect x="172" y="100" width="180" height="18" rx="3" fill="#111C2E" />
+    <rect x="172" y="100" width="6.0" height="18" rx="3" fill="#FF6B4A" fill-opacity="0.9" />
+    <text x="360" y="113" fill="#FF6B4A" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700">0/5 · DFL collapse (cos 0.9984)</text>
+    <text x="16" y="151" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">INT8 QDQ (FP32 head)</text>
+    <rect x="172" y="138" width="180" height="18" rx="3" fill="#111C2E" />
+    <rect x="172" y="138" width="180.0" height="18" rx="3" fill="#10B981" fill-opacity="0.9" />
+    <text x="360" y="151" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700">5/5 · IoU 0.971 · 2.46×</text>
+    <text x="16" y="189" fill="#E2E8F0" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="11">CoreML FP32</text>
+    <rect x="172" y="176" width="180" height="18" rx="3" fill="#111C2E" />
+    <rect x="172" y="176" width="180.0" height="18" rx="3" fill="#00F0FF" fill-opacity="0.9" />
+    <text x="360" y="189" fill="#00F0FF" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10.8" font-weight="700">5/5 · IoU 0.998 · 4.13×</text>
+    <text x="16" y="224" fill="#94A3B8" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10">Keeping 84 /model.23/ Detect/DFL nodes in FP32 recovers 5/5 boxes at 2.46× CPU speedup</text>
+  </g>
+</svg>

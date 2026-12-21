@@ -1,41 +1,64 @@
-# YOLO ONNX Edge Inference & Quantization Benchmark
+# YOLO ONNX Edge Inference, Mixed-Precision INT8 QDQ & Kalman Tracking Benchmark
 
 [![CI](https://github.com/lyftium/yolo-onnx-edge-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/lyftium/yolo-onnx-edge-benchmark/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-Reproducible edge-deployment benchmark comparing **PyTorch CPU FP32**, **ONNX Runtime CPU FP32**, **ONNX Runtime CPU Dynamic INT8 PTQ**, and **ONNX Runtime CoreML FP32** on public **`YOLO11n`** (`2.62M` params) across standard (`640×640`) and high-rate tracker (`320×320`) input resolutions.
+Reproducible edge-deployment benchmark comparing **PyTorch CPU FP32**, **ONNX Runtime CPU FP32**, **Dynamic INT8 PTQ**, **Full-Graph Static INT8 QDQ**, **Mixed-Precision Static INT8 QDQ (FP32 Detect/DFL Head)**, and **CoreML FP32** on public **`YOLO11n`** (`2.62M` params) across standard (`640×640`) and high-rate tracker (`320×320`) resolutions—paired with a lightweight **constant-velocity Kalman + IoU multi-target tracker** (`EdgeKalmanTracker`).
 
-Instead of reporting only synthetic throughput, every run measures **artifact footprint (`MB`)**, **warmup-excluded `p50` / `p95` latency and `FPS`**, **raw head tensor cosine similarity**, and **class-aware NMS box-IoU detection parity** against the PyTorch FP32 reference.
+Every backend is gated on **artifact footprint (`MB`)**, **warmup-excluded `p50` / `p95` latency and `FPS`**, **raw head tensor cosine similarity**, and **class-aware NMS box-IoU detection parity** against PyTorch FP32.
+
+<p align="center">
+  <img alt="YOLO11n ONNX Edge Latency and Mixed-Precision INT8 QDQ Detection Recovery Benchmark" src="assets/edge-benchmark-chart.svg" width="100%" />
+</p>
 
 ---
 
 ## Key Empirical Findings (Apple M1 Pro, 4 CPU Threads)
 
-Measured from [`results/edge_benchmark.json`](results/edge_benchmark.json) (`Python 3.11.3`, `torch 2.14.1`, `onnx 1.17.0`, `onnxruntime 1.31.0`, opset 17, 5 warmup + 30 timed iterations, public Ultralytics `bus.jpg`, 5 reference detections at `conf ≥ 0.25`):
+Measured directly from [`results/edge_benchmark.json`](results/edge_benchmark.json) (`Python 3.11.3`, `torch 2.14.1`, `onnx 1.17.0`, `onnxruntime 1.31.0`, opset 17, 5 warmup + 30 timed iterations, Ultralytics `bus.jpg`, 5 reference detections at `conf ≥ 0.25`):
 
 ### 1. `640×640` (`6.5 GFLOPs` — standard detection)
 
 | Backend | Precision | Size (MB) | p50 (ms) | p95 (ms) | FPS (p50) | Speedup vs PT | Cosine Sim | Matched Boxes | Mean IoU |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `pytorch_cpu_fp32` | FP32 | 5.35 | 77.55 | 109.04 | 12.89 | 1.00× | 1.000000 | 5/5 | 1.0000 |
-| `onnxruntime_cpu_fp32` | FP32 | 10.21 | 46.88 | 48.15 | 21.33 | **1.65×** | 1.000000 | 5/5 | 1.0000 |
-| `onnxruntime_cpu_int8_dynamic` | INT8-dynamic | **2.89** | 46.45 | 62.38 | 21.53 | 1.67× | 0.999215 | 5/5 | 0.9864 |
-| `onnxruntime_coreml_fp32` | FP32 (CoreML) | 10.21 | **17.04** | **21.65** | **58.68** | **4.55×** | 0.999999 | 5/5 | 0.9982 |
+| `pytorch_cpu_fp32` | FP32 | 5.35 | 76.51 | 81.73 | 13.07 | 1.00× | 1.000000 | 5/5 | 1.0000 |
+| `onnxruntime_cpu_fp32` | FP32 | 10.21 | 46.10 | 48.74 | 21.69 | 1.66× | 1.000000 | 5/5 | 1.0000 |
+| `onnxruntime_cpu_int8_dynamic` | INT8-dynamic | **2.89** | 48.88 | 70.96 | 20.46 | 1.57× | 0.999215 | 5/5 | 0.9864 |
+| `onnxruntime_cpu_int8_static_qdq` | INT8-static-QDQ | 2.97 | 24.41 | 26.06 | 40.96 | 3.13× | 0.998386 | **0/5** | **0.0000** |
+| `onnxruntime_cpu_int8_qdq_fp32_head` | **INT8-QDQ (FP32 head)** | **4.28** | **31.04** | **33.26** | **32.21** | **2.46×** | 0.998412 | **5/5** *(7 cand)* | **0.9707** |
+| `onnxruntime_coreml_fp32` | FP32 (CoreML) | 10.21 | **18.54** | **25.32** | **53.93** | **4.13×** | 0.999999 | **5/5** | **0.9982** |
 
 ### 2. `320×320` (`1.6 GFLOPs` — high-rate tracker / edge regime)
 
 | Backend | Precision | Size (MB) | p50 (ms) | p95 (ms) | FPS (p50) | Speedup vs PT | Cosine Sim | Matched Boxes | Mean IoU |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `pytorch_cpu_fp32` | FP32 | 5.35 | 26.73 | 31.42 | 37.41 | 1.00× | 1.000000 | 5/5 | 1.0000 |
-| `onnxruntime_cpu_fp32` | FP32 | 10.09 | 12.99 | 15.44 | 76.98 | **2.06×** | 1.000000 | 5/5 | 1.0000 |
-| `onnxruntime_cpu_int8_dynamic` | INT8-dynamic | **2.77** | 13.85 | 14.58 | 72.22 | 1.93× | 0.998838 | 5/5 | 0.9708 |
-| `onnxruntime_coreml_fp32` | FP32 (CoreML) | 10.09 | **5.87** | **10.78** | **170.29** | **4.55×** | 0.999999 | 5/5 | 0.9966 |
+| `pytorch_cpu_fp32` | FP32 | 5.35 | 27.75 | 31.74 | 36.04 | 1.00× | 1.000000 | 5/5 | 1.0000 |
+| `onnxruntime_cpu_fp32` | FP32 | 10.09 | 12.46 | 12.74 | 80.28 | 2.23× | 1.000000 | 5/5 | 1.0000 |
+| `onnxruntime_cpu_int8_dynamic` | INT8-dynamic | **2.77** | 13.87 | 14.40 | 72.09 | 2.00× | 0.998838 | 5/5 | 0.9708 |
+| `onnxruntime_cpu_int8_static_qdq` | INT8-static-QDQ | 2.90 | 7.18 | 8.92 | 139.22 | 3.86× | 0.997524 | **3/5** | **0.8593** |
+| `onnxruntime_cpu_int8_qdq_fp32_head` | **INT8-QDQ (FP32 head)** | **4.16** | **8.93** | **9.15** | **111.96** | **3.11×** | 0.997524 | **5/5** *(6 cand)* | **0.9654** |
+| `onnxruntime_coreml_fp32` | FP32 (CoreML) | 10.09 | **4.29** | **7.57** | **232.88** | **6.46×** | 0.999999 | **5/5** | **0.9966** |
 
-### Practical Takeaways
+### 3. Detect + Track Budget (`EdgeKalmanTracker`)
 
-1. **Dynamic INT8 PTQ is a storage win (`3.5×–3.6×` smaller ONNX), not an automatic latency win on Conv-heavy YOLO:** At `640×640`, dynamic `QUInt8` matches CPU FP32 p50 (`46.45 ms` vs `46.88 ms`) while worsening `p95` tail latency (`62.38 ms` vs `48.15 ms`). At `320×320`, per-op activation quantization overhead makes dynamic INT8 **6.6% slower** than CPU FP32 (`13.85 ms` vs `12.99 ms`) and lowers mean box IoU to `0.9708`. Real edge latency gains from INT8 require **static QDQ calibration** or **TensorRT INT8/FP16** on target hardware (e.g., Jetson Orin).
-2. **Graph fusion & accelerator offload dominate latency:** Exporting to ONNX Runtime FP32 alone delivers **`1.65×–2.06×`** CPU speedup with zero box drift (`mean IoU = 1.0000`). Offloading `314 / 320` graph nodes across 5 partitions to `CoreMLExecutionProvider` reaches **`4.55×` speedup** (`58.7 FPS` at `640×640`, **`170.3 FPS`** at `320×320`) with `mean IoU ≥ 0.9966`.
-3. **Output parity gates catch silent regressions:** Checking raw tensor cosine similarity alongside class-aware NMS box-IoU separates benign numerical noise (`max_abs_diff = 7.69` on raw anchor logits with `0.9982` box IoU) from genuine detection drops.
+A pure-NumPy 6-state constant-velocity Kalman filter (`[cx, cy, w, h, vx, vy]`) + class-aware IoU association evaluated over **60 frames × 6 moving targets** with a **3-frame full detection dropout** on 2 targets:
+
+| Metric | Measured Result |
+|---|---|
+| Tracker update `p50` / `p95` latency | **`0.191 ms`** / **`0.206 ms`** (`191 µs`/frame) |
+| ID switches across 3-frame occlusion | **`0`** |
+| Visible target track recall (`IoU ≥ 0.50`) | **`1.0000`** |
+| Combined `320×320` CoreML + Kalman budget | **`~4.49 ms/frame` (`~223 FPS`)** |
+| Combined `320×320` CPU Mixed INT8-QDQ + Kalman | **`~9.12 ms/frame` (`~110 FPS`)** |
+
+---
+
+## Practical Takeaways
+
+1. **Cosine similarity alone hides catastrophic INT8 quantization failure:** Full-graph MinMax Static INT8 QDQ scored `cosine_sim = 0.9984` at `640×640` while collapsing box/confidence decoding to **`0/5` detections** (`3/5` at `320×320`) because quantizing the Distribution Focal Loss (DFL) head destroys post-sigmoid calibration.
+2. **Mixed-precision QDQ (excluding the 84 `/model.23/` Detect/DFL nodes) fixes parity while preserving CPU INT8 speedups:** Keeping the final detection head in FP32 recovers **`5/5` detections** (`mean IoU = 0.9707` at `640²`, `0.9654` at `320²`), shrinks the ONNX file **`2.4×`** (`4.28 MB` / `4.16 MB`), and still achieves **`2.46×–3.11×` speedup over PyTorch CPU** (`32.2 FPS` at `640²`, `112.0 FPS` at `320²`).
+3. **Dynamic INT8 PTQ is a size optimization (`3.5×` smaller), not an ARM CPU latency win:** Per-op activation quantization overhead makes dynamic INT8 slower than CPU FP32 (`48.88 ms` vs `46.10 ms` at `640²`; `13.87 ms` vs `12.46 ms` at `320²`).
+4. **Tracker math is negligible next to inference:** Constant-velocity Kalman coasting + IoU matching adds `< 0.20 ms` per frame while eliminating ID switches through brief occlusions.
 
 ---
 
@@ -47,10 +70,10 @@ cd yolo-onnx-edge-benchmark
 python3 -m venv .venv && source .venv/bin/activate
 pip install -e ".[bench,dev]"
 
-# Run deterministic unit tests (CPU-only, no model downloads)
+# Run deterministic unit & Kalman tracker tests (CPU-only, no model downloads)
 pytest -q
 
-# Re-run the full PyTorch -> ONNX FP32 -> INT8 dynamic PTQ (+ CoreML on macOS) benchmark
+# Re-run the full PyTorch -> ONNX FP32 / Dynamic INT8 / Static QDQ / Mixed QDQ / CoreML + Tracker benchmark
 yolo-edge-bench --model yolo11n.pt --imgsz 640 320 --warmup 5 --iters 30 --threads 4 --out results/edge_benchmark.json
 ```
 
@@ -58,9 +81,9 @@ yolo-edge-bench --model yolo11n.pt --imgsz 640 320 --warmup 5 --iters 30 --threa
 
 ## Limits
 
-- **Single-image parity probe:** `detection_parity` measures exact output drift against PyTorch FP32 on a single public image (`bus.jpg`, 5 objects); it is a regression sanity check, not a full COCO `mAP@50–95` quantization audit.
-- **No static QDQ or TensorRT run here:** Measured on Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). NVIDIA Jetson / TensorRT FP16 & calibrated INT8 numbers will differ substantially and should be measured directly on target edge hardware.
-- **Single-batch inference:** Batch size `1` synchronous latency only; pipelined async pre/post-processing and tracker association overhead are excluded.
+- **Calibration & parity scope:** Static QDQ calibration uses 6 deterministic augmentations of a single image (`bus.jpg`), and `detection_parity` checks output drift on 5 objects (also noting mixed QDQ emitted 1–2 extra low-threshold candidates). A production INT8 release requires a representative 100–500 image calibration set and full dataset `mAP@50–95` validation.
+- **Target hardware:** Measured on Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). NVIDIA Jetson Orin / TensorRT FP16 & calibrated INT8 numbers will differ and must be profiled on target silicon.
+- **Tracker scope:** Evaluated on synthetic 2D constant-velocity trajectories with Gaussian box noise and a 3-frame dropout; nonlinear maneuvers, camera ego-motion, and crowded appearance-based re-ID are not tested here.
 
 ---
 

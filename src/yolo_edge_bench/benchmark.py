@@ -229,10 +229,19 @@ def run_benchmark(
     """Export YOLO to ONNX FP32 + INT8 dynamic PTQ and measure latency & parity."""
     import onnx
     import onnxruntime as ort
-    from onnxruntime.quantization import QuantType, quantize_dynamic
+    from onnxruntime.quantization import (
+        CalibrationDataReader,
+        CalibrationMethod,
+        QuantFormat,
+        QuantType,
+        quantize_dynamic,
+        quantize_static,
+    )
     from onnxruntime.quantization.shape_inference import quant_pre_process
     import torch
     from ultralytics import YOLO
+
+    from yolo_edge_bench.tracker import benchmark_tracker_occlusion
 
     imgsz_list = imgsz_list or [640, 320]
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -277,9 +286,10 @@ def run_benchmark(
         Path(str(exported)).replace(fp32_path)
         onnx.checker.check_model(str(fp32_path))
 
-        # 3. Pre-process & Dynamic INT8 PTQ (Conv/MatMul weights quantized to QUInt8)
+        # 3. Pre-process, Dynamic INT8 PTQ & Static INT8 QDQ PTQ
         prep_path = work_dir / f"{Path(model_name).stem}_{imgsz}_prep.onnx"
-        int8_path = work_dir / f"{Path(model_name).stem}_{imgsz}_int8.onnx"
+        int8_dyn_path = work_dir / f"{Path(model_name).stem}_{imgsz}_int8_dyn.onnx"
+        int8_qdq_path = work_dir / f"{Path(model_name).stem}_{imgsz}_int8_qdq.onnx"
         try:
             quant_pre_process(str(fp32_path), str(prep_path), skip_symbolic_shape=True)
             quant_src = prep_path
@@ -287,9 +297,64 @@ def run_benchmark(
             quant_src = fp32_path
         quantize_dynamic(
             model_input=str(quant_src),
-            model_output=str(int8_path),
+            model_output=str(int8_dyn_path),
             weight_type=QuantType.QUInt8,
         )
+
+        # Build a small deterministic calibration batch (brightness/flip augmentations of input)
+        tmp_sess = ort.InferenceSession(str(quant_src), providers=["CPUExecutionProvider"])
+        cal_input_name = tmp_sess.get_inputs()[0].name
+        cal_samples = [
+            inp,
+            np.clip(inp * 0.85, 0.0, 1.0).astype(np.float32),
+            np.clip(inp * 1.15, 0.0, 1.0).astype(np.float32),
+            np.ascontiguousarray(inp[:, :, :, ::-1]),
+            np.ascontiguousarray(inp[:, :, ::-1, :]),
+            np.clip(inp * 0.9 + 0.05, 0.0, 1.0).astype(np.float32),
+        ]
+
+        class _CalibReader(CalibrationDataReader):
+            def __init__(self, samples: list[np.ndarray]) -> None:
+                self._iter = iter([{cal_input_name: s} for s in samples])
+
+            def get_next(self) -> dict[str, np.ndarray] | None:
+                return next(self._iter, None)
+
+        qdq_ready = False
+        try:
+            quantize_static(
+                model_input=str(quant_src),
+                model_output=str(int8_qdq_path),
+                calibration_data_reader=_CalibReader(cal_samples),
+                quant_format=QuantFormat.QDQ,
+                activation_type=QuantType.QUInt8,
+                weight_type=QuantType.QInt8,
+                calibrate_method=CalibrationMethod.MinMax,
+            )
+            qdq_ready = int8_qdq_path.is_file()
+        except Exception:
+            qdq_ready = False
+
+        # Mixed-precision Static INT8 QDQ: keep sensitive Detect/DFL head (/model.23/) in FP32
+        int8_qdq_fp32_head_path = work_dir / f"{Path(model_name).stem}_{imgsz}_int8_qdq_fp32head.onnx"
+        qdq_mixed_ready = False
+        try:
+            src_model = onnx.load(str(quant_src))
+            head_nodes = [n.name for n in src_model.graph.node if "/model.23/" in n.name]
+            if head_nodes:
+                quantize_static(
+                    model_input=str(quant_src),
+                    model_output=str(int8_qdq_fp32_head_path),
+                    calibration_data_reader=_CalibReader(cal_samples),
+                    quant_format=QuantFormat.QDQ,
+                    activation_type=QuantType.QUInt8,
+                    weight_type=QuantType.QInt8,
+                    calibrate_method=CalibrationMethod.MinMax,
+                    nodes_to_exclude=head_nodes,
+                )
+                qdq_mixed_ready = int8_qdq_fp32_head_path.is_file()
+        except Exception:
+            qdq_mixed_ready = False
 
         backends: list[dict[str, Any]] = [
             {
@@ -305,8 +370,21 @@ def run_benchmark(
 
         candidates: list[tuple[str, str, Path, str]] = [
             ("onnxruntime_cpu_fp32", "FP32", fp32_path, "CPUExecutionProvider"),
-            ("onnxruntime_cpu_int8_dynamic", "INT8-dynamic", int8_path, "CPUExecutionProvider"),
+            ("onnxruntime_cpu_int8_dynamic", "INT8-dynamic", int8_dyn_path, "CPUExecutionProvider"),
         ]
+        if qdq_ready:
+            candidates.append(
+                ("onnxruntime_cpu_int8_static_qdq", "INT8-static-QDQ", int8_qdq_path, "CPUExecutionProvider")
+            )
+        if qdq_mixed_ready:
+            candidates.append(
+                (
+                    "onnxruntime_cpu_int8_qdq_fp32_head",
+                    "INT8-QDQ (FP32 head)",
+                    int8_qdq_fp32_head_path,
+                    "CPUExecutionProvider",
+                )
+            )
         if "CoreMLExecutionProvider" in available_providers:
             candidates.append(
                 ("onnxruntime_coreml_fp32", "FP32 (CoreML)", fp32_path, "CoreMLExecutionProvider")
@@ -370,6 +448,7 @@ def run_benchmark(
         },
         "available_ort_providers": available_providers,
         "config": {"warmup": warmup, "iters": iters},
+        "tracker_benchmark": benchmark_tracker_occlusion(),
         "resolutions": resolutions,
     }
 
