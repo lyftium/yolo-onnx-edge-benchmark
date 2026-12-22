@@ -22,6 +22,7 @@ jobs:
         run: |
           pytest -q
           yolo-edge-gate --input results/edge_benchmark.json --out /tmp/reg_check.json
+          yolo-edge-mlflow --dry-run --out /tmp/mlflow_check.json
           python3 -c '
           import json
           from pathlib import Path

@@ -70,6 +70,7 @@ To prevent silent quantization regressions from reaching target hardware, [`src/
 - **Blocked in sandbox (`sandbox_rejected`):** `onnxruntime_cpu_int8_static_qdq` at both `640²` (`recall_vs_ref=0.00 < 1.00`) and `320²` (`recall_vs_ref=0.60 < 1.00`, `mean_iou=0.8593 < 0.95`), plus `onnxruntime_cpu_fp32` / `int8_dynamic` (miss latency/speedup budgets).
 - **Promoted (`candidate_verified`):** `onnxruntime_cpu_int8_qdq_fp32_head` and `onnxruntime_coreml_fp32` at both `640²` and `320²`.
 - **CI drift check:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) re-runs `yolo-edge-gate` on every push and asserts exact parity with `results/model_registry.json`.
+- **MLflow tracking export (`yolo-edge-mlflow`):** [`src/yolo_edge_bench/mlflow_logger.py`](src/yolo_edge_bench/mlflow_logger.py) converts every backend, KD ablation, and C++17/Rust tracker receipt into MLflow runs (`config_sha256`, `lifecycle_stage` tags, metrics, artifacts) — verified in CI via `--dry-run` ([`results/mlflow_runs_export.json`](results/mlflow_runs_export.json)) and ready for live `--tracking-uri` logging when `mlflow` is installed.
 
 ---
 
