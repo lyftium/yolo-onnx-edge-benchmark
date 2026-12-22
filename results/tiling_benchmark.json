@@ -1,0 +1,42 @@
+{
+  "schema": "lyftium.vhr_tiling_benchmark.v1",
+  "raster": {
+    "canvas_size": 1920,
+    "embedded_patch_size": 384,
+    "tile_size": 640,
+    "overlap_ratio": 0.2,
+    "tile_count": 16
+  },
+  "modes": [
+    {
+      "mode": "full_frame_downscale_fp32",
+      "tiles_evaluated": 1,
+      "latency_ms": 55.24,
+      "ref_objects": 20,
+      "predicted_objects": 18,
+      "matched_objects": 15,
+      "small_object_recall": 0.75,
+      "mean_matched_iou": 0.8556
+    },
+    {
+      "mode": "tiled_overlap20_fp32",
+      "tiles_evaluated": 16,
+      "latency_ms": 982.04,
+      "ref_objects": 20,
+      "predicted_objects": 22,
+      "matched_objects": 20,
+      "small_object_recall": 1.0,
+      "mean_matched_iou": 0.9312
+    },
+    {
+      "mode": "tiled_overlap20_int8_qdq_fp32_head",
+      "tiles_evaluated": 16,
+      "latency_ms": 1405.56,
+      "ref_objects": 20,
+      "predicted_objects": 22,
+      "matched_objects": 18,
+      "small_object_recall": 0.9,
+      "mean_matched_iou": 0.9328
+    }
+  ]
+}

@@ -72,6 +72,16 @@ To prevent silent quantization regressions from reaching target hardware, [`src/
 - **CI drift check:** [`.github/workflows/ci.yml`](.github/workflows/ci.yml) re-runs `yolo-edge-gate` on every push and asserts exact parity with `results/model_registry.json`.
 - **MLflow tracking export (`yolo-edge-mlflow`):** [`src/yolo_edge_bench/mlflow_logger.py`](src/yolo_edge_bench/mlflow_logger.py) converts every backend, KD ablation, and C++17/Rust tracker receipt into MLflow runs (`config_sha256`, `lifecycle_stage` tags, metrics, artifacts) — verified in CI via `--dry-run` ([`results/mlflow_runs_export.json`](results/mlflow_runs_export.json)) and ready for live `--tracking-uri` logging when `mlflow` is installed.
 
+### 6. VHR Overlapping Tiled Inference & Cross-Tile NMS (`yolo-edge-tile`)
+
+For Very-High-Resolution (VHR) rasters (satellite EO/SAR tiles, NDT radiography, large-format engineering sheets), [`src/yolo_edge_bench/tiling.py`](src/yolo_edge_bench/tiling.py) runs clamped overlapping `640×640` sliding-window tiles (`20%` overlap) with class-aware cross-tile NMS + boundary containment merging. Measured on a `1920×1920` scene with `20` embedded small targets ([`results/tiling_benchmark.json`](results/tiling_benchmark.json)):
+
+| Mode | Tiles | Small-Object Recall | Matched / Ref | Mean IoU | Total Latency |
+|---|---:|---:|---:|---:|---:|
+| `full_frame_downscale_fp32` (`1920 → 640`) | 1 | `0.7500` | `15/20` | `0.8556` | `55.2 ms` |
+| **`tiled_overlap20_fp32`** (cross-tile NMS) | 16 | **`1.0000` (`+25.0 pp`)** | **`20/20`** | **`0.9312`** | `982.0 ms` |
+| `tiled_overlap20_int8_qdq_fp32_head` | 16 | `0.9000` (`+15.0 pp`) | `18/20` | `0.9328` | `1,405.6 ms` |
+
 ---
 
 ## Practical Takeaways
