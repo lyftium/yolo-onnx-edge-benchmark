@@ -335,11 +335,14 @@ mod tests {
             [0.0, 0.0, 0.5, 16.0],
         ];
         let inv = invert_4x4(&m).expect("SPD matrix must invert");
-        for i in 0..4 {
-            for j in 0..4 {
-                let prod: f64 = (0..4).map(|k| m[i][k] * inv[k][j]).sum();
-                let expected = if i == j { 1.0 } else { 0.0 };
-                assert!((prod - expected).abs() < 1e-10);
+        for (i, row) in m.iter().enumerate() {
+            for (j, col_expected) in (0..4).map(|col| (col, if i == col { 1.0 } else { 0.0 })) {
+                let prod: f64 = row
+                    .iter()
+                    .zip(inv.iter())
+                    .map(|(a, inv_row)| a * inv_row[j])
+                    .sum();
+                assert!((prod - col_expected).abs() < 1e-10);
             }
         }
     }
