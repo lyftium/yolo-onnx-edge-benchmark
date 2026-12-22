@@ -51,7 +51,19 @@ A 6-state constant-velocity Kalman filter (`[cx, cy, w, h, vx, vy]`) + class-awa
 
 Combined `320×320` edge Detect + Track budget on M1 Pro: **`~4.29 ms/frame` (`~233 FPS`)** with CoreML + C++17/Rust tracker, or **`~8.93 ms/frame` (`~112 FPS`)** with CPU Mixed INT8-QDQ + C++17/Rust tracker.
 
-### 4. Model Lifecycle Registry & Automated CI Promotion Gate
+### 4. Teacher → Student Knowledge Distillation Ablation (`yolo-edge-distill`)
+
+Controlled 3-way ablation ([`src/yolo_edge_bench/distill.py`](src/yolo_edge_bench/distill.py), receipt [`results/distillation_benchmark.json`](results/distillation_benchmark.json)) on `1,200` train / `600` test noisy `32×32` 6-class EO/IR-like target chips (`fixed_wing`, `quadrotor`, `helicopter`, `ground_vehicle`, `decoy_flare`, `background_clutter`), comparing a `601K`-param `TeacherResNet` against an `8.55K`-param depthwise-separable `EdgeStudentNet` trained from scratch (CE) vs. distilled (Hinton KL logit distillation `T=3.0`, `α_kl=0.65` + intermediate cosine feature projection `α_feat=0.35`):
+
+| Model | Params | ONNX Size | ORT CPU p50 | Speedup | Accuracy | Macro-F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| `teacher_resnet` | 601,062 | `2,347.9 KB` | `1,641.9 µs` | 1.0× | `0.7433` | `0.7445` |
+| `student_scratch` (CE only) | **8,550** (`70.3×` smaller) | **`34.9 KB`** (`67.3×`) | **`35.5 µs`** | **`46.2×`** | `0.5983` | `0.5950` |
+| `student_distilled` (KL + feat) | **8,550** (`70.3×` smaller) | **`34.9 KB`** (`67.3×`) | **`35.5 µs`** | **`46.2×`** | `0.6000` | `0.5925` |
+
+- **Honest capacity-gap finding:** At `70.3×` parameter compression under heavy sensor noise (`σ=0.24`), single-stage logit+feature KD delivered a flat `+0.17 pp` accuracy / `-0.25 pp` macro-F1 delta over scratch (`80.7%` teacher retention) — illustrating the teacher–student capacity gap where an intermediate TA/larger student or longer schedule is needed to close the remaining accuracy gap.
+
+### 5. Model Lifecycle Registry & Automated CI Promotion Gate
 
 To prevent silent quantization regressions from reaching target hardware, [`src/yolo_edge_bench/registry.py`](src/yolo_edge_bench/registry.py) (`yolo-edge-gate`) hashes the model, hardware, runtime versions, and evaluation config (`config_sha256`) and promotes or blocks each runtime artifact into [`results/model_registry.json`](results/model_registry.json) (`sandbox_rejected` vs. `candidate_verified`):
 
@@ -91,6 +103,9 @@ mkdir -p build && c++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_tracker.cpp
 # Re-run the full PyTorch -> ONNX FP32 / Dynamic INT8 / Static QDQ / Mixed QDQ / CoreML + Tracker benchmark
 yolo-edge-bench --model yolo11n.pt --imgsz 640 320 --warmup 5 --iters 30 --threads 4 --out results/edge_benchmark.json
 yolo-edge-gate --input results/edge_benchmark.json --out results/model_registry.json
+
+# Re-run the Teacher -> Student Knowledge Distillation ablation & ONNX Runtime CPU profile
+yolo-edge-distill --n-train 1200 --n-test 600 --epochs 15 --seed 42 --threads 4 --out results/distillation_benchmark.json
 ```
 
 ---

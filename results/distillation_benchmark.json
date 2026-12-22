@@ -1,0 +1,60 @@
+{
+  "schema": "lyftium.edge_distillation_benchmark.v1",
+  "dataset": {
+    "name": "synthetic_eoir_target_chips_32x32",
+    "n_classes": 6,
+    "classes": [
+      "fixed_wing",
+      "quadrotor",
+      "helicopter",
+      "ground_vehicle",
+      "decoy_flare",
+      "background_clutter"
+    ],
+    "n_train": 1200,
+    "n_test": 600,
+    "seed": 42
+  },
+  "distillation_config": {
+    "teacher_epochs": 15,
+    "student_epochs": 15,
+    "temperature": 3.0,
+    "alpha_kl": 0.65,
+    "alpha_feat": 0.35,
+    "threads": 4
+  },
+  "models": {
+    "teacher_resnet": {
+      "params": 601062,
+      "accuracy": 0.7433,
+      "macro_f1": 0.7445,
+      "onnx_size_kb": 2347.9,
+      "ort_cpu_p50_us": 1641.88,
+      "ort_cpu_p95_us": 8069.12
+    },
+    "student_scratch": {
+      "params": 8550,
+      "accuracy": 0.5983,
+      "macro_f1": 0.595,
+      "onnx_size_kb": 34.9,
+      "ort_cpu_p50_us": 35.52,
+      "ort_cpu_p95_us": 77.91
+    },
+    "student_distilled": {
+      "params": 8550,
+      "accuracy": 0.6,
+      "macro_f1": 0.5925,
+      "onnx_size_kb": 34.9,
+      "ort_cpu_p50_us": 35.52,
+      "ort_cpu_p95_us": 77.91
+    }
+  },
+  "summary": {
+    "param_compression_ratio": 70.3,
+    "onnx_size_reduction_ratio": 67.28,
+    "ort_speedup_vs_teacher": 46.22,
+    "kd_accuracy_delta_vs_scratch": 0.0017,
+    "kd_macro_f1_delta_vs_scratch": -0.0025,
+    "teacher_retention_pct": 80.72
+  }
+}

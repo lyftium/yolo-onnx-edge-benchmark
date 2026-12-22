@@ -26,6 +26,7 @@ dev = [
 [project.scripts]
 yolo-edge-bench = "yolo_edge_bench.benchmark:main"
 yolo-edge-gate = "yolo_edge_bench.registry:main"
+yolo-edge-distill = "yolo_edge_bench.distill:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
