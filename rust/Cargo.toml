@@ -1,0 +1,11 @@
+[package]
+name = "edge-kalman-tracker"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Zero-dependency, memory-safe Rust 6-state constant-velocity Kalman + IoU multi-target tracker."
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

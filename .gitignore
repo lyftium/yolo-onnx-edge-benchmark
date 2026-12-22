@@ -5,6 +5,7 @@ __pycache__/
 *.onnx
 artifacts/
 build/
+rust/target/
 .pytest_cache/
 dist/
 *.egg-info/

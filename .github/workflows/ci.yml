@@ -41,3 +41,16 @@ jobs:
           mkdir -p build
           g++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_tracker.cpp -o build/bench_tracker
           ./build/bench_tracker
+
+  rust-tracker:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - uses: actions/checkout@v4
+      - name: Lint, test, and verify Rust Kalman tracker (--release)
+        run: |
+          cargo clippy --all-targets -- -D warnings
+          cargo test --release
+          cargo run --release

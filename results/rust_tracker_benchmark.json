@@ -1,0 +1,14 @@
+{
+  "schema": "lyftium.rust_kalman_tracker_benchmark.v1",
+  "language": "Rust (--release, forbid(unsafe_code))",
+  "n_frames": 60,
+  "n_targets": 6,
+  "occlusion_frames": 3,
+  "timed_frames": 12000,
+  "id_switches": 0,
+  "track_recall": 1.0000,
+  "p50_us": 0.9160,
+  "p95_us": 1.1250,
+  "mean_us": 0.9210,
+  "p50_ms": 0.0009
+}
