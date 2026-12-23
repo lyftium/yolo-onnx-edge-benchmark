@@ -3,7 +3,11 @@
 [![CI](https://github.com/lyftium/yolo-onnx-edge-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/lyftium/yolo-onnx-edge-benchmark/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
+[Demo](docs/DEMO.md) · [Evidence](#evidence)
+
 Reproducible edge-deployment benchmark comparing **PyTorch CPU FP32**, **ONNX Runtime CPU FP32**, **Dynamic INT8 PTQ**, **Full-Graph Static INT8 QDQ**, **Mixed-Precision Static INT8 QDQ (FP32 Detect/DFL Head)**, and **CoreML FP32** on public **`YOLO11n`** (`2.62M` params) across standard (`640×640`) and high-rate tracker (`320×320`) resolutions—paired with a lightweight **constant-velocity Kalman + IoU multi-target tracker** (`EdgeKalmanTracker`).
+
+The published tracker **0 ID-switch** result is from **synthetic 2D trajectories** (60 frames × 6 moving targets, 3-frame dropout). It is a Kalman + IoU mechanics check, not a real MOT score. Raw receipts: [Evidence](#evidence).
 
 Every backend is gated on **artifact footprint (`MB`)**, **warmup-excluded `p50` / `p95` latency and `FPS`**, **raw head tensor cosine similarity**, and **class-aware NMS box-IoU detection parity** against PyTorch FP32.
 
@@ -41,7 +45,7 @@ Measured directly from [`results/edge_benchmark.json`](results/edge_benchmark.js
 
 ### 3. Detect + Track Budget (`EdgeKalmanTracker` — Python/NumPy vs. C++17 vs. Rust)
 
-A 6-state constant-velocity Kalman filter (`[cx, cy, w, h, vx, vy]`) + class-aware IoU association implemented identically in **Python/NumPy** ([`src/yolo_edge_bench/tracker.py`](src/yolo_edge_bench/tracker.py)), zero-allocation **header-only C++17** ([`cpp/kalman_tracker.hpp`](cpp/kalman_tracker.hpp), `-O3 -Wall -Wextra -Werror`), and zero-dependency **memory-safe Rust** ([`rust/src/lib.rs`](rust/src/lib.rs), `#![forbid(unsafe_code)]`, `--release`), evaluated over **60 frames × 6 moving targets** with a **3-frame full detection dropout** on 2 targets:
+**Synthetic 2D trajectories, not a real MOT score.** A 6-state constant-velocity Kalman filter (`[cx, cy, w, h, vx, vy]`) + class-aware IoU association implemented identically in **Python/NumPy** ([`src/yolo_edge_bench/tracker.py`](src/yolo_edge_bench/tracker.py)), zero-allocation **header-only C++17** ([`cpp/kalman_tracker.hpp`](cpp/kalman_tracker.hpp), `-O3 -Wall -Wextra -Werror`), and zero-dependency **memory-safe Rust** ([`rust/src/lib.rs`](rust/src/lib.rs), `#![forbid(unsafe_code)]`, `--release`), evaluated over **60 frames × 6 moving targets** with a **3-frame full detection dropout** on 2 targets. The **0** ID-switch column below is that synthetic sequence:
 
 | Implementation | p50 / frame | p95 / frame | Speedup | ID Switches | Track Recall (`IoU ≥ 0.50`) | Raw Receipt |
 |---|---:|---:|---:|---:|---:|---|
@@ -89,7 +93,7 @@ For Very-High-Resolution (VHR) rasters (satellite EO/SAR tiles, NDT radiography,
 1. **Cosine similarity alone hides catastrophic INT8 quantization failure:** Full-graph MinMax Static INT8 QDQ scored `cosine_sim = 0.9984` at `640×640` while collapsing box/confidence decoding to **`0/5` detections** (`3/5` at `320×320`) because quantizing the Distribution Focal Loss (DFL) head destroys post-sigmoid calibration.
 2. **Mixed-precision QDQ (excluding the 84 `/model.23/` Detect/DFL nodes) fixes parity while preserving CPU INT8 speedups:** Keeping the final detection head in FP32 recovers **`5/5` detections** (`mean IoU = 0.9707` at `640²`, `0.9654` at `320²`), shrinks the ONNX file **`2.4×`** (`4.28 MB` / `4.16 MB`), and still achieves **`2.46×–3.11×` speedup over PyTorch CPU** (`32.2 FPS` at `640²`, `112.0 FPS` at `320²`).
 3. **Dynamic INT8 PTQ is a size optimization (`3.5×` smaller), not an ARM CPU latency win:** Per-op activation quantization overhead makes dynamic INT8 slower than CPU FP32 (`48.88 ms` vs `46.10 ms` at `640²`; `13.87 ms` vs `12.46 ms` at `320²`).
-4. **Tracker math is negligible next to inference:** Constant-velocity Kalman coasting + IoU matching adds `< 0.20 ms` per frame while eliminating ID switches through brief occlusions.
+4. **Tracker math is negligible next to inference:** On the synthetic 2D trajectories, constant-velocity Kalman coasting + IoU matching adds `< 0.20 ms` per frame and records **0** ID switches through the 3-frame dropout. That is not a real MOT score.
 
 ---
 
@@ -125,10 +129,26 @@ yolo-edge-distill --n-train 1200 --n-test 600 --epochs 15 --seed 42 --threads 4 
 
 - **Calibration & parity scope:** Static QDQ calibration uses 6 deterministic augmentations of a single image (`bus.jpg`), and `detection_parity` checks output drift on 5 objects (also noting mixed QDQ emitted 1–2 extra low-threshold candidates). A production INT8 release requires a representative 100–500 image calibration set and full dataset `mAP@50–95` validation.
 - **Target hardware:** Measured on Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). NVIDIA Jetson Orin / TensorRT FP16 & calibrated INT8 numbers will differ and must be profiled on target silicon.
-- **Tracker scope:** Evaluated on synthetic 2D constant-velocity trajectories with Gaussian box noise and a 3-frame dropout; nonlinear maneuvers, camera ego-motion, and crowded appearance-based re-ID are not tested here.
+- **Tracker scope:** Evaluated on synthetic 2D constant-velocity trajectories with Gaussian box noise and a 3-frame dropout; nonlinear maneuvers, camera ego-motion, and crowded appearance-based re-ID are not tested here. The published **0** ID-switch figures are not a real MOT score.
+
+---
+
+## Evidence
+
+Quote published numbers only from these result files. Walkthrough: [Demo](docs/DEMO.md).
+
+| File | What it records | Boundary |
+|---|---|---|
+| [`results/edge_benchmark.json`](results/edge_benchmark.json) | Backend latency, cosine similarity, detection parity, Python tracker receipt | Single-image `bus.jpg` calibration; tracker rows are synthetic 2D trajectories |
+| [`results/cpp_tracker_benchmark.json`](results/cpp_tracker_benchmark.json) | C++17 tracker latency and ID switches | Synthetic 2D trajectories; **0** ID switches is not a real MOT score |
+| [`results/rust_tracker_benchmark.json`](results/rust_tracker_benchmark.json) | Rust tracker latency and ID switches | Synthetic 2D trajectories; **0** ID switches is not a real MOT score |
+| [`results/distillation_benchmark.json`](results/distillation_benchmark.json) | Teacher / scratch / distilled accuracy, size, and CPU latency | Synthetic 32×32 chips |
+| [`results/tiling_benchmark.json`](results/tiling_benchmark.json) | Full-frame vs overlapping tiled small-object recall | Synthetic 1920×1920 canvas with 20 embedded targets |
+| [`results/model_registry.json`](results/model_registry.json) | Promotion gate over the edge-benchmark receipt | CI asserts this file matches a live `yolo-edge-gate` run |
+| [`results/mlflow_runs_export.json`](results/mlflow_runs_export.json) | Dry-run MLflow export (`run_count: 17`) | Export of the receipts above; not a live tracking server |
 
 ---
 
 ## Links
 
-`lyftium` · [GitHub Profile](https://github.com/lyftium) · [Portfolio](https://lyftium.github.io) · [VERICAD](https://github.com/lyftium/VERICAD)
+[Demo](docs/DEMO.md) · [Evidence](#evidence) · `lyftium` · [GitHub Profile](https://github.com/lyftium) · [Portfolio](https://lyftium.github.io) · [VERICAD](https://github.com/lyftium/VERICAD)
