@@ -48,6 +48,7 @@ def config_fingerprint(benchmark_data: dict[str, Any]) -> str:
 def evaluate_promotion_registry(
     benchmark_data: dict[str, Any],
     *,
+    strict_boxes: bool = False,
     gates_by_imgsz: dict[int, dict[str, float]] | None = None,
 ) -> dict[str, Any]:
     """Evaluate every measured backend and produce a traceable lifecycle registry."""
@@ -102,6 +103,21 @@ def evaluate_promotion_registry(
                 p50_ms = float(row["p50_ms"])
                 speedup = round(pt_p50 / p50_ms, 2) if (pt_p50 and p50_ms > 0) else 0.0
 
+                if strict_boxes:
+                    counts = [parity.get(k) for k in ("ref_count", "cand_count", "matched_count")]
+                    if any(type(n) is not int or n < 0 for n in counts):
+                        failed.append("invalid_box_counts")
+                    else:
+                        ref, cand, matched = counts
+                        if not ref or ref != res.get("reference_detections") or matched > min(ref, cand):
+                            failed.append("inconsistent_box_counts")
+                        else:
+                            if matched < ref:
+                                failed.append(f"missing_boxes={ref - matched}")
+                            if matched < cand:
+                                failed.append(f"extra_boxes={cand - matched}")
+                        if not 0 <= mean_iou <= 1 or recall != 1.0:
+                            failed.append("strict_parity_failed")
                 if recall < gate["min_recall_vs_ref"]:
                     failed.append(f"recall_vs_ref={recall:.2f} < {gate['min_recall_vs_ref']:.2f}")
                 if mean_iou < gate["min_mean_iou"]:
@@ -132,6 +148,7 @@ def evaluate_promotion_registry(
     rejected = [e["id"] for e in entries if e["stage"] == "sandbox_rejected"]
     return {
         "schema": "lyftium.edge_model_registry.v1",
+        **({"box_policy": "exact_nonempty"} if strict_boxes else {}),
         "model": benchmark_data.get("model"),
         "config_sha256": fingerprint,
         "hardware": benchmark_data.get("hardware"),
@@ -148,12 +165,16 @@ def evaluate_promotion_registry(
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--strict-boxes", action="store_true",
+                        help="Require complete, nonempty one-to-one box agreement with FP32.")
     parser.add_argument("--input", type=Path, default=Path("results/edge_benchmark.json"))
-    parser.add_argument("--out", type=Path, default=Path("results/model_registry.json"))
+    parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args(argv)
 
     bench = json.loads(args.input.read_text(encoding="utf-8"))
-    registry = evaluate_promotion_registry(bench)
+    if args.out is None:
+        args.out = Path("results/model_registry_strict.json" if args.strict_boxes else "results/model_registry.json")
+    registry = evaluate_promotion_registry(bench, strict_boxes=args.strict_boxes)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(registry, indent=2) + "\n", encoding="utf-8")
     print(

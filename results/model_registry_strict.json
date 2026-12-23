@@ -1,0 +1,233 @@
+{
+  "schema": "lyftium.edge_model_registry.v1",
+  "box_policy": "exact_nonempty",
+  "model": "yolo11n.pt",
+  "config_sha256": "0251fe9544371be1",
+  "hardware": {
+    "platform": "macOS-27.0.1-arm64-arm-64bit",
+    "machine": "arm64",
+    "cpu_count": 10,
+    "threads": 4
+  },
+  "versions": {
+    "python": "3.11.3",
+    "torch": "2.14.1",
+    "onnx": "1.17.0",
+    "onnxruntime": "1.31.0"
+  },
+  "gates": {
+    "640": {
+      "min_recall_vs_ref": 1.0,
+      "min_mean_iou": 0.95,
+      "max_p50_ms": 35.0,
+      "min_speedup_vs_pt": 2.0
+    },
+    "320": {
+      "min_recall_vs_ref": 1.0,
+      "min_mean_iou": 0.95,
+      "max_p50_ms": 10.0,
+      "min_speedup_vs_pt": 2.5
+    }
+  },
+  "summary": {
+    "total_evaluated": 12,
+    "promoted_candidates": 2,
+    "rejected_sandbox": 8
+  },
+  "entries": [
+    {
+      "id": "yolo11n.pt@640:pytorch_cpu_fp32",
+      "imgsz": 640,
+      "backend": "pytorch_cpu_fp32",
+      "precision": "FP32",
+      "stage": "reference_baseline",
+      "p50_ms": 76.506,
+      "fps_p50": 13.07,
+      "size_mb": 5.35,
+      "speedup_vs_pt": 1.0,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 1.0,
+      "failed_gates": []
+    },
+    {
+      "id": "yolo11n.pt@640:onnxruntime_cpu_fp32",
+      "imgsz": 640,
+      "backend": "onnxruntime_cpu_fp32",
+      "precision": "FP32",
+      "stage": "sandbox_rejected",
+      "p50_ms": 46.096,
+      "fps_p50": 21.69,
+      "size_mb": 10.21,
+      "speedup_vs_pt": 1.66,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 1.0,
+      "failed_gates": [
+        "p50_ms=46.10 > 35.0",
+        "speedup=1.66x < 2.00x"
+      ]
+    },
+    {
+      "id": "yolo11n.pt@640:onnxruntime_cpu_int8_dynamic",
+      "imgsz": 640,
+      "backend": "onnxruntime_cpu_int8_dynamic",
+      "precision": "INT8-dynamic",
+      "stage": "sandbox_rejected",
+      "p50_ms": 48.881,
+      "fps_p50": 20.46,
+      "size_mb": 2.89,
+      "speedup_vs_pt": 1.57,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 0.9864,
+      "failed_gates": [
+        "p50_ms=48.88 > 35.0",
+        "speedup=1.57x < 2.00x"
+      ]
+    },
+    {
+      "id": "yolo11n.pt@640:onnxruntime_cpu_int8_static_qdq",
+      "imgsz": 640,
+      "backend": "onnxruntime_cpu_int8_static_qdq",
+      "precision": "INT8-static-QDQ",
+      "stage": "sandbox_rejected",
+      "p50_ms": 24.413,
+      "fps_p50": 40.96,
+      "size_mb": 2.97,
+      "speedup_vs_pt": 3.13,
+      "recall_vs_ref": 0.0,
+      "mean_matched_iou": 0.0,
+      "failed_gates": [
+        "missing_boxes=5",
+        "strict_parity_failed",
+        "recall_vs_ref=0.00 < 1.00",
+        "mean_iou=0.0000 < 0.95"
+      ]
+    },
+    {
+      "id": "yolo11n.pt@640:onnxruntime_cpu_int8_qdq_fp32_head",
+      "imgsz": 640,
+      "backend": "onnxruntime_cpu_int8_qdq_fp32_head",
+      "precision": "INT8-QDQ (FP32 head)",
+      "stage": "sandbox_rejected",
+      "p50_ms": 31.043,
+      "fps_p50": 32.21,
+      "size_mb": 4.28,
+      "speedup_vs_pt": 2.46,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 0.9707,
+      "failed_gates": [
+        "extra_boxes=2"
+      ]
+    },
+    {
+      "id": "yolo11n.pt@640:onnxruntime_coreml_fp32",
+      "imgsz": 640,
+      "backend": "onnxruntime_coreml_fp32",
+      "precision": "FP32 (CoreML)",
+      "stage": "candidate_verified",
+      "p50_ms": 18.541,
+      "fps_p50": 53.93,
+      "size_mb": 10.21,
+      "speedup_vs_pt": 4.13,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 0.9982,
+      "failed_gates": []
+    },
+    {
+      "id": "yolo11n.pt@320:pytorch_cpu_fp32",
+      "imgsz": 320,
+      "backend": "pytorch_cpu_fp32",
+      "precision": "FP32",
+      "stage": "reference_baseline",
+      "p50_ms": 27.747,
+      "fps_p50": 36.04,
+      "size_mb": 5.35,
+      "speedup_vs_pt": 1.0,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 1.0,
+      "failed_gates": []
+    },
+    {
+      "id": "yolo11n.pt@320:onnxruntime_cpu_fp32",
+      "imgsz": 320,
+      "backend": "onnxruntime_cpu_fp32",
+      "precision": "FP32",
+      "stage": "sandbox_rejected",
+      "p50_ms": 12.456,
+      "fps_p50": 80.28,
+      "size_mb": 10.09,
+      "speedup_vs_pt": 2.23,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 1.0,
+      "failed_gates": [
+        "p50_ms=12.46 > 10.0",
+        "speedup=2.23x < 2.50x"
+      ]
+    },
+    {
+      "id": "yolo11n.pt@320:onnxruntime_cpu_int8_dynamic",
+      "imgsz": 320,
+      "backend": "onnxruntime_cpu_int8_dynamic",
+      "precision": "INT8-dynamic",
+      "stage": "sandbox_rejected",
+      "p50_ms": 13.871,
+      "fps_p50": 72.09,
+      "size_mb": 2.77,
+      "speedup_vs_pt": 2.0,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 0.9708,
+      "failed_gates": [
+        "p50_ms=13.87 > 10.0",
+        "speedup=2.00x < 2.50x"
+      ]
+    },
+    {
+      "id": "yolo11n.pt@320:onnxruntime_cpu_int8_static_qdq",
+      "imgsz": 320,
+      "backend": "onnxruntime_cpu_int8_static_qdq",
+      "precision": "INT8-static-QDQ",
+      "stage": "sandbox_rejected",
+      "p50_ms": 7.183,
+      "fps_p50": 139.22,
+      "size_mb": 2.9,
+      "speedup_vs_pt": 3.86,
+      "recall_vs_ref": 0.6,
+      "mean_matched_iou": 0.8593,
+      "failed_gates": [
+        "missing_boxes=2",
+        "strict_parity_failed",
+        "recall_vs_ref=0.60 < 1.00",
+        "mean_iou=0.8593 < 0.95"
+      ]
+    },
+    {
+      "id": "yolo11n.pt@320:onnxruntime_cpu_int8_qdq_fp32_head",
+      "imgsz": 320,
+      "backend": "onnxruntime_cpu_int8_qdq_fp32_head",
+      "precision": "INT8-QDQ (FP32 head)",
+      "stage": "sandbox_rejected",
+      "p50_ms": 8.932,
+      "fps_p50": 111.96,
+      "size_mb": 4.16,
+      "speedup_vs_pt": 3.11,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 0.9654,
+      "failed_gates": [
+        "extra_boxes=1"
+      ]
+    },
+    {
+      "id": "yolo11n.pt@320:onnxruntime_coreml_fp32",
+      "imgsz": 320,
+      "backend": "onnxruntime_coreml_fp32",
+      "precision": "FP32 (CoreML)",
+      "stage": "candidate_verified",
+      "p50_ms": 4.294,
+      "fps_p50": 232.88,
+      "size_mb": 10.09,
+      "speedup_vs_pt": 6.46,
+      "recall_vs_ref": 1.0,
+      "mean_matched_iou": 0.9966,
+      "failed_gates": []
+    }
+  ]
+}

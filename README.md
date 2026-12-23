@@ -1,4 +1,26 @@
-# YOLO ONNX Edge Inference, Mixed-Precision INT8 QDQ & Kalman Tracking Benchmark
+# Edge computer vision | What changes when YOLO runs in INT8?
+
+I benchmarked YOLO11n exports against PyTorch FP32 and built two automated checks for deployment candidates. At 640 × 640, nearly identical tensor similarity scores hid a large difference in what the detector actually returned.
+
+| ONNX Runtime CPU export | Median latency | Cosine similarity | Matched FP32 boxes | Extra boxes |
+|---|---:|---:|---:|---:|
+| Full INT8 QDQ | 24.413 ms | 0.998386 | 0/5 | 0 |
+| INT8 with FP32 detection head | 31.043 ms | 0.998412 | 5/5 | 2 |
+
+The mixed model recovered every reference box, yet returned seven boxes. The two additional predictions require investigation. FP32 output is a comparison baseline, not human ground truth.
+
+## Replay the decision without model weights
+
+From the repository root on macOS or Linux, run
+
+```bash
+PYTHONPATH=src python -m yolo_edge_bench.registry
+PYTHONPATH=src python -m yolo_edge_bench.registry --strict-boxes
+```
+
+The [original policy](results/model_registry.json) checks recall, matched overlap, speed and latency. Four of ten alternatives passed across two resolutions. The [strict policy](results/model_registry_strict.json) also requires a nonempty one-to-one match with no extra boxes. Two passed. These decisions cover the [saved benchmark](results/edge_benchmark.json) only. Field deployment would require labelled images across scenes, operating conditions and target devices.
+
+[Compare the code](src/yolo_edge_bench/registry.py) · [Regression tests](tests/test_registry.py) · [C++ tracker](cpp) · [Rust tracker](rust)
 
 [![CI](https://github.com/lyftium/yolo-onnx-edge-benchmark/actions/workflows/ci.yml/badge.svg)](https://github.com/lyftium/yolo-onnx-edge-benchmark/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
