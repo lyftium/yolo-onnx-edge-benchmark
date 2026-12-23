@@ -9,3 +9,4 @@ rust/target/
 .pytest_cache/
 dist/
 *.egg-info/
+/scratch/

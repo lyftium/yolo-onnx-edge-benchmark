@@ -1,5 +1,11 @@
 # Edge computer vision | What changes when YOLO runs in INT8?
 
+**512 labelled images · 3,767 objects · three CPU exports.** On a COCO validation subset, mixed INT8 reduced median inference time from 23.03 to 14.76 ms. It also missed 175 more objects than FP32. Full INT8 reached 99.13% precision while finding just 9.11% of the labelled objects.
+
+[Read the paired experiment](docs/paired-coco.md) · [Inspect image-level counts](results/paired.json) · [Recompute uncertainty](src/yolo_edge_bench/paired_report.py)
+
+## Why I tested more than one image
+
 I benchmarked YOLO11n exports against PyTorch FP32 and built two automated checks for deployment candidates. At 640 × 640, nearly identical tensor similarity scores hid a large difference in what the detector actually returned.
 
 | ONNX Runtime CPU export | Median latency | Cosine similarity | Matched FP32 boxes | Extra boxes |
