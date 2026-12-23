@@ -29,6 +29,7 @@ yolo-edge-gate = "yolo_edge_bench.registry:main"
 yolo-edge-distill = "yolo_edge_bench.distill:main"
 yolo-edge-mlflow = "yolo_edge_bench.mlflow_logger:main"
 yolo-edge-tile = "yolo_edge_bench.tiling:main"
+yolo-edge-mot = "yolo_edge_bench.mot_eval:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

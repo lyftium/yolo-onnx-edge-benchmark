@@ -2,7 +2,7 @@
 
 Inspect the published receipts, then run the CPU-only tests and the synthetic tracker benches. Quote latency, parity, and tracker figures only from the JSON files under [`results/`](../results/).
 
-The published M1 Pro latency tables were recorded on Apple M1 Pro. A re-run on another machine will not match those files. The tracker **0 ID-switch** result is from **synthetic 2D trajectories**, not a real MOT score.
+The published M1 Pro latency tables were recorded on Apple M1 Pro. A re-run on another machine will not match those files. The tracker **0 ID-switch** result is from **synthetic 2D trajectories**, not a real MOT score. The separate MOT17-09 receipt is one public pedestrian train sequence.
 
 ## Prerequisites
 
@@ -32,6 +32,7 @@ Start with the [Evidence](../README.md#evidence) index. The receipts are:
 5. [`results/tiling_benchmark.json`](../results/tiling_benchmark.json) — VHR tiled inference on a 1920×1920 scene
 6. [`results/model_registry.json`](../results/model_registry.json) — promotion gate (`candidate_verified` vs `sandbox_rejected`)
 7. [`results/mlflow_runs_export.json`](../results/mlflow_runs_export.json) — dry-run MLflow export (`run_count: 17`)
+8. [`results/mot17_09_frcnn_tracker.json`](../results/mot17_09_frcnn_tracker.json) — MOT17-09-FRCNN IDF1, ID switches, and tracker latency
 
 Headline figures copied from those files, not remeasured here:
 
@@ -40,6 +41,7 @@ Headline figures copied from those files, not remeasured here:
 - CoreML FP32 at `320×320`: `232.88` FPS
 - C++17 tracker: `0.875 µs` p50 / frame, **0 ID switches on synthetic 2D trajectories**
 - Rust tracker: `0.916 µs` p50 / frame, **0 ID switches on synthetic 2D trajectories**
+- MOT17-09-FRCNN: `n=525`, IDF1 `0.5138`, **35** ID switches, public FRCNN detections
 
 ## Tracker demo (synthetic 2D trajectories)
 
@@ -53,6 +55,17 @@ mkdir -p build && g++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_tracker.cpp
 ```
 
 **Expected:** both binaries report `id_switches: 0` and `track_recall: 1.0000` on the synthetic sequence. Absolute microseconds depend on the host. Compare published microseconds only with [`results/cpp_tracker_benchmark.json`](../results/cpp_tracker_benchmark.json) and [`results/rust_tracker_benchmark.json`](../results/rust_tracker_benchmark.json).
+
+## Public MOT17-09 score
+
+This path downloads the official MOT17 labels archive and scores `EdgeKalmanTracker` on `MOT17-09-FRCNN` public Faster R-CNN detections.
+
+```bash
+pip install -e ".[dev]"
+yolo-edge-mot --out /tmp/mot17_09_frcnn_tracker.json
+```
+
+**Expected:** `n_frames` is `525`. Quote published IDF1 and ID switches only from [`results/mot17_09_frcnn_tracker.json`](../results/mot17_09_frcnn_tracker.json).
 
 ## Optional full re-run
 
@@ -78,5 +91,6 @@ CI re-runs `yolo-edge-gate` on the committed [`results/edge_benchmark.json`](../
 - Detection calibration and parity use one image (`bus.jpg`) and 5 reference boxes. This is not a production INT8 release and not a dataset `mAP` score.
 - Hardware is Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). Jetson / TensorRT numbers were not measured here.
 - Tracker **0 ID switches** and **1.0000** recall are from synthetic 2D constant-velocity trajectories. They are not a real MOT score, not crowded re-ID, and not camera ego-motion.
+- The MOT17-09 result is one public pedestrian train sequence with public FRCNN detections. It is not drone tracking, not multi-sensor fusion, and not a production tracker score.
 - Distillation chips and the tiling canvas are synthetic scenes.
 - Quote published numbers only from the result JSON files listed above.

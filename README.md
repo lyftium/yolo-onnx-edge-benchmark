@@ -55,6 +55,18 @@ Measured directly from [`results/edge_benchmark.json`](results/edge_benchmark.js
 
 Combined `320×320` edge Detect + Track budget on M1 Pro: **`~4.29 ms/frame` (`~233 FPS`)** with CoreML + C++17/Rust tracker, or **`~8.93 ms/frame` (`~112 FPS`)** with CPU Mixed INT8-QDQ + C++17/Rust tracker.
 
+The table above is a **synthetic 2D** occlusion bench. It is not a camera-sequence MOT score.
+
+### 3b. Public MOT17-09 train sequence (`EdgeKalmanTracker` on public FRCNN detections)
+
+The same Python `EdgeKalmanTracker` (`iou_threshold=0.25`, `max_age=5`, `min_hits=1`) was scored on public MOTChallenge **MOT17-09-FRCNN** train labels (`525` frames, `26` pedestrian IDs, `5,325` evaluated GT boxes) using the official public Faster R-CNN detections (`3,049` boxes). Labels: [`MOT17Labels.zip`](https://motchallenge.net/data/MOT17Labels.zip) (CC BY-NC-SA 3.0; not redistributed here). Matching uses CLEAR MOT with IoU `≥ 0.50`. Receipt: [`results/mot17_09_frcnn_tracker.json`](results/mot17_09_frcnn_tracker.json). Measured on Linux x86_64, Python 3.12.3:
+
+| Sequence | n frames | n GT IDs | n GT boxes | IDF1 | ID switches | MOTA | FP | FN | Tracker p50 / p95 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `MOT17-09-FRCNN` train | **525** | **26** | **5,325** | **0.5138** | **35** | **0.5925** | 57 | 2,078 | `0.257 ms` / `0.416 ms` |
+
+This is a single public pedestrian sequence with public detections. It is not drone tracking, not multi-sensor fusion, not a production tracker score, and not a MOT17 test-leaderboard result.
+
 ### 4. Teacher → Student Knowledge Distillation Ablation (`yolo-edge-distill`)
 
 Controlled 3-way ablation ([`src/yolo_edge_bench/distill.py`](src/yolo_edge_bench/distill.py), receipt [`results/distillation_benchmark.json`](results/distillation_benchmark.json)) on `1,200` train / `600` test noisy `32×32` 6-class EO/IR-like target chips (`fixed_wing`, `quadrotor`, `helicopter`, `ground_vehicle`, `decoy_flare`, `background_clutter`), comparing a `601K`-param `TeacherResNet` against an `8.55K`-param depthwise-separable `EdgeStudentNet` trained from scratch (CE) vs. distilled (Hinton KL logit distillation `T=3.0`, `α_kl=0.65` + intermediate cosine feature projection `α_feat=0.35`):
@@ -115,6 +127,9 @@ mkdir -p build && c++ -std=c++17 -O3 -Wall -Wextra -Werror cpp/bench_tracker.cpp
 # Test & run the zero-dependency memory-safe Rust Kalman tracker benchmark (--release)
 (cd rust && cargo test --release && cargo run --release -- --out ../results/rust_tracker_benchmark.json)
 
+# Score EdgeKalmanTracker on public MOT17-09-FRCNN labels (downloads MOT17Labels.zip)
+yolo-edge-mot --out results/mot17_09_frcnn_tracker.json
+
 # Re-run the full PyTorch -> ONNX FP32 / Dynamic INT8 / Static QDQ / Mixed QDQ / CoreML + Tracker benchmark
 yolo-edge-bench --model yolo11n.pt --imgsz 640 320 --warmup 5 --iters 30 --threads 4 --out results/edge_benchmark.json
 yolo-edge-gate --input results/edge_benchmark.json --out results/model_registry.json
@@ -129,7 +144,7 @@ yolo-edge-distill --n-train 1200 --n-test 600 --epochs 15 --seed 42 --threads 4 
 
 - **Calibration & parity scope:** Static QDQ calibration uses 6 deterministic augmentations of a single image (`bus.jpg`), and `detection_parity` checks output drift on 5 objects (also noting mixed QDQ emitted 1–2 extra low-threshold candidates). A production INT8 release requires a representative 100–500 image calibration set and full dataset `mAP@50–95` validation.
 - **Target hardware:** Measured on Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). NVIDIA Jetson Orin / TensorRT FP16 & calibrated INT8 numbers will differ and must be profiled on target silicon.
-- **Tracker scope:** Evaluated on synthetic 2D constant-velocity trajectories with Gaussian box noise and a 3-frame dropout; nonlinear maneuvers, camera ego-motion, and crowded appearance-based re-ID are not tested here. The published **0** ID-switch figures are not a real MOT score.
+- **Tracker scope:** The C++/Rust/`0` ID-switch numbers are from synthetic 2D constant-velocity trajectories with Gaussian box noise and a 3-frame dropout. Those figures are not a real MOT score. The separate MOT17-09 result uses one public pedestrian train sequence and public FRCNN detections. Neither measurement is drone tracking, multi-sensor fusion, crowded appearance re-ID, or a production tracker score.
 
 ---
 
@@ -142,6 +157,7 @@ Quote published numbers only from these result files. Walkthrough: [Demo](docs/D
 | [`results/edge_benchmark.json`](results/edge_benchmark.json) | Backend latency, cosine similarity, detection parity, Python tracker receipt | Single-image `bus.jpg` calibration; tracker rows are synthetic 2D trajectories |
 | [`results/cpp_tracker_benchmark.json`](results/cpp_tracker_benchmark.json) | C++17 tracker latency and ID switches | Synthetic 2D trajectories; **0** ID switches is not a real MOT score |
 | [`results/rust_tracker_benchmark.json`](results/rust_tracker_benchmark.json) | Rust tracker latency and ID switches | Synthetic 2D trajectories; **0** ID switches is not a real MOT score |
+| [`results/mot17_09_frcnn_tracker.json`](results/mot17_09_frcnn_tracker.json) | MOT17-09-FRCNN IDF1, ID switches, MOTA, and tracker latency | One public train sequence with public FRCNN detections; not a test-leaderboard or production tracker score |
 | [`results/distillation_benchmark.json`](results/distillation_benchmark.json) | Teacher / scratch / distilled accuracy, size, and CPU latency | Synthetic 32×32 chips |
 | [`results/tiling_benchmark.json`](results/tiling_benchmark.json) | Full-frame vs overlapping tiled small-object recall | Synthetic 1920×1920 canvas with 20 embedded targets |
 | [`results/model_registry.json`](results/model_registry.json) | Promotion gate over the edge-benchmark receipt | CI asserts this file matches a live `yolo-edge-gate` run |

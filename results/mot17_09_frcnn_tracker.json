@@ -1,0 +1,72 @@
+{
+  "schema": "lyftium.public_mot_eval.v1",
+  "dataset": "MOT17",
+  "source_url": "https://motchallenge.net/data/MOT17Labels.zip",
+  "license": "CC BY-NC-SA 3.0",
+  "split": "train",
+  "sequence": "MOT17-09-FRCNN",
+  "detector": "MOT17 public Faster R-CNN detections",
+  "tracker": "EdgeKalmanTracker",
+  "tracker_params": {
+    "iou_threshold": 0.25,
+    "max_age": 5,
+    "min_hits": 1
+  },
+  "gt_filter": {
+    "class": 1,
+    "conf": 1
+  },
+  "match_iou": 0.5,
+  "n_frames": 525,
+  "n_detections": 3049,
+  "seqinfo": {
+    "name": "MOT17-09-FRCNN",
+    "imDir": "img1",
+    "frameRate": "30",
+    "seqLength": "525",
+    "imWidth": "1920",
+    "imHeight": "1080",
+    "imExt": ".jpg"
+  },
+  "files": {
+    "gt_sha256": "592f0d5b519c03b35bb1578c33d726460f63abb91ea0c515f87e8d6d76be001d",
+    "det_sha256": "d4bf28e2ccb4c46a5e36ecb6b35177ac27ad1ac3c74fc09a601c0a9d4cf9ec6d",
+    "seqinfo_sha256": "96cec357e5661afad673cc2259310d2c0fb93854ffe18b765fd973c38f3957d9",
+    "labels_zip_sha256": "0aa79322e91583369f42f17c4d79a0b145380d8732487bba59272048dc82b2b9"
+  },
+  "metrics": {
+    "n_frames": 525,
+    "n_gt_ids": 26,
+    "n_gt_boxes": 5325,
+    "n_hyp_ids": 51,
+    "n_hyp_boxes": 3304,
+    "iou_threshold": 0.5,
+    "id_switches": 35,
+    "frag": 36,
+    "fp": 57,
+    "fn": 2078,
+    "idtp": 2217,
+    "idfp": 1087,
+    "idfn": 3108,
+    "idf1": 0.5138,
+    "mota": 0.5925
+  },
+  "latency_ms": {
+    "p50_ms": 0.257,
+    "p95_ms": 0.416,
+    "mean_ms": 0.265,
+    "n_iters": 525,
+    "warmup_passes": 1
+  },
+  "hardware": {
+    "platform": "Linux-6.12.120+-x86_64-with-glibc2.39",
+    "processor": "x86_64",
+    "python": "3.12.3"
+  },
+  "limits": [
+    "Public MOT17 train sequence with public FRCNN detections, not YOLO detections.",
+    "Not drone tracking, not multi-sensor fusion, not a production tracker score.",
+    "Not the MOT17 test leaderboard; test GT is not public.",
+    "Not the synthetic 2D Kalman occlusion bench already published in this repo."
+  ]
+}
