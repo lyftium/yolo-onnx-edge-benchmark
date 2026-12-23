@@ -4,6 +4,12 @@
 
 [Read the paired experiment](docs/paired-coco.md) · [Inspect image-level counts](results/paired.json) · [Recompute uncertainty](src/yolo_edge_bench/paired_report.py)
 
+## Would it keep up at 60 fps?
+
+I implemented YOLO11n inference and class-aware filtering in C++17. On an M1 Pro CPU, mixed INT8 finished within 16.67 ms on 495 of 512 images. FP32 did so on zero. Neither timing includes camera capture or preprocessing.
+
+[Change the frame rate](https://lyftium.github.io/#frame-budget) · [Reproduce the native run](docs/native.md) · [C++ source](cpp/detect.cpp)
+
 ## Why I tested more than one image
 
 I benchmarked YOLO11n exports against PyTorch FP32 and built two automated checks for deployment candidates. At 640 × 640, nearly identical tensor similarity scores hid a large difference in what the detector actually returned.

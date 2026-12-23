@@ -55,3 +55,15 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           cargo test --release
           cargo run --release
+
+  native-inference:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compile C++ detector and check paired results
+        run: |
+          curl -fsSL https://github.com/microsoft/onnxruntime/releases/download/v1.22.0/onnxruntime-linux-x64-1.22.0.tgz -o ort.tgz
+          echo '8344d55f93d5bc5021ce342db50f62079daf39aaafb5d311a451846228be49b3  ort.tgz' | sha256sum -c -
+          tar xzf ort.tgz
+          ORT="$PWD/onnxruntime-linux-x64-1.22.0" sh cpp/build.sh
+          python3 cpp/report.py
