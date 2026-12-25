@@ -4,6 +4,12 @@
 
 [Read the paired experiment](docs/paired-coco.md) · [Inspect image-level counts](results/paired.json) · [Recompute uncertainty](src/yolo_edge_bench/paired_report.py)
 
+## Does FP16 improve latency on a Tesla T4?
+
+I ran two TensorRT engines on the same 64 COCO images. Allowing FP16 cut the median from 1.70 to 1.38 ms, but the 95th percentile rose from 1.71 to 2.48 ms. All 47 calls above 2 ms fell in the first measured FP16 pass.
+
+[See the five passes](https://lyftium.github.io/#gpu-replay) · [Reproduce on Kaggle](docs/gpu.md) · [Raw GPU measurements](results/tensorrt.json)
+
 ## Would it keep up at 60 fps?
 
 I implemented YOLO11n inference and class-aware filtering in C++17. On an M1 Pro CPU, mixed INT8 finished within 16.67 ms on 495 of 512 images. FP32 did so on zero. Neither timing includes camera capture or preprocessing.
