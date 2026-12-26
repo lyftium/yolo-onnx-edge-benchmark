@@ -10,19 +10,41 @@ image bootstrap resamples with `seed=42`).
 Generated deterministically from committed records on CPU with NumPy only via:
 
 ```sh
-PYTHONPATH=src python -m yolo_edge_bench.precision_report --markdown
+PYTHONPATH=src python -m yolo_edge_bench.precision_report --extra-records results/precision_modes_records.json --markdown
 ```
+
+The rows below are the Linux x86_64 CPU re-measurement recorded in
+[results/precision_modes_records.json](../results/precision_modes_records.json)
+(ONNX Runtime CPU, 2 intra-op / 1 inter-op threads, rotated mode order per image).
+The earlier Apple M1 Pro rows remain in [results/paired.json](../results/paired.json)
+and are not mixed into these latency comparisons.
 
 | precision_mode | matched | F1 [95% CI] | ΔF1 vs FP32 [95% CI] | ΔF1 vs PTQ mixed [95% CI] | p50 / p95 ms | model_bytes | hardware_label |
 |---|---:|---|---|---|---|---:|---|
-| `fp32` | 1,341 | 0.48255 [0.45709, 0.50890] | — | — | 23.034 / 52.886 | — | Apple M1 Pro CPU, 2 intra-op threads |
-| `ptq_mixed_int8` | 1,166 | 0.44042 [0.41476, 0.46784] | -0.04213 [-0.05269, -0.03193] | — | 14.762 / 35.941 | — | Apple M1 Pro CPU, 2 intra-op threads |
-| `ptq_full_int8` | 343 | 0.16679 [0.14661, 0.18859] | -0.31576 [-0.33699, -0.29502] | -0.27363 [-0.29377, -0.25353] | 11.061 / 25.611 | — | Apple M1 Pro CPU, 2 intra-op threads |
+| `fp32` | 1,342 | 0.48282 [0.45751, 0.50918] | — | — | 13.255 / 16.466 | 10,575,986 | Linux x86_64 Intel Xeon CPU, 2 intra-op threads |
+| `ptq_mixed_int8` | 1,173 | 0.44289 [0.41770, 0.47008] | -0.03993 [-0.05045, -0.02953] | — | 10.156 / 12.544 | 4,364,001 | Linux x86_64 Intel Xeon CPU, 2 intra-op threads |
+| `ptq_full_int8` | 361 | 0.17461 [0.15470, 0.19713] | -0.30821 [-0.32941, -0.28750] | -0.26829 [-0.28922, -0.24854] | 8.262 / 10.154 | 3,061,426 | Linux x86_64 Intel Xeon CPU, 2 intra-op threads |
 | `qat_mixed_int8` | — (unmeasured) | — (unmeasured) | — (unmeasured) | — (unmeasured) | — (unmeasured) | — | — (pending) |
 
-- `model_bytes` is `null` (`—`) for legacy `results/paired.json` rows because the original run did not record 320px ONNX byte sizes; `results/edge_benchmark.json` records 640px exports and is never copied here.
+- `model_bytes` is the serialized 320px ONNX size of each export from this run. Legacy `results/paired.json` rows did not record 320px ONNX byte sizes; `results/edge_benchmark.json` records 640px exports and is never copied here.
 - `qat_mixed_int8` is explicitly marked `pending_measurement` (`null` in [`results/precision_modes.json`](../results/precision_modes.json)) until the QAT fine-tune and 512-image CPU pass are executed.
 - Latency ratios (`p50_ratio`) are computed **only** when both modes share the exact same `hardware_label`.
+
+
+## COCO-style AP and footprint on the same 512 images (Linux x86_64 CPU)
+
+Separate untimed pass over the same exports, inputs, preprocessing and split
+([results/precision_modes_map.json](../results/precision_modes_map.json)): `conf>=0.001`, per-class NMS `IoU=0.45`,
+max `100` detections per image, greedy same-class matching, 101-point interpolation, mean over the `78` classes
+with ground truth. This is AP on the 512-image subset at `320×320`, not the full COCO val2017 5k protocol.
+Speedup is FP32 p50 divided by the mode p50, both from the timed pass above.
+
+| precision_mode | mAP@50 | mAP@50-95 | p50 / p95 ms | size MB | speedup vs FP32 | dataset / split / n / seed / hardware / threads |
+|---|---:|---:|---|---:|---:|---|
+| `fp32` | 0.44116 | 0.30903 | 13.255 / 16.466 | 10.576 | 1.000× | public COCO val shard / 512 eval after 32 calibration / n=512 / seed=42 / Linux x86_64 Intel Xeon CPU / threads=2 |
+| `ptq_mixed_int8` | 0.40985 | 0.28491 | 10.156 / 12.544 | 4.364 | 1.305× | public COCO val shard / 512 eval after 32 calibration / n=512 / seed=42 / Linux x86_64 Intel Xeon CPU / threads=2 |
+| `ptq_full_int8` | 0.11061 | 0.08992 | 8.262 / 10.154 | 3.061 | 1.604× | public COCO val shard / 512 eval after 32 calibration / n=512 / seed=42 / Linux x86_64 Intel Xeon CPU / threads=2 |
+| `qat_mixed_int8` | — (pending_measurement) | — (pending_measurement) | — (pending_measurement) | — | — | not run in this slot |
 
 ## Data separation & QAT recipe
 
