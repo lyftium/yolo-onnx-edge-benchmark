@@ -2,10 +2,10 @@
 
 The mixed export finished inference and filtering within 16.67 ms on **495 of 512** images. FP32 missed that deadline on every image but found 175 more labelled objects in total. I would retain FP32 for offline inspection and test the mixed model on real camera input before using it for live review.
 
-| CPU export | Median | p95 | Within 33.33 ms | Within 16.67 ms | Matched / 3,767 |
-|---|---:|---:|---:|---:|---:|
-| FP32 | 22.54 ms | 25.33 ms | 507 | 0 | 1,341 |
-| Mixed INT8 | 14.99 ms | 16.22 ms | 511 | 495 | 1,166 |
+| CPU export | Median | p95 | p99 | Within 33.33 ms | Within 16.67 ms | Matched / 3,767 |
+|---|---:|---:|---:|---:|---:|---:|
+| FP32 | 22.54 ms | 25.33 ms | 31.707 ms | 507 | 0 | 1,341 |
+| Mixed INT8 | 14.99 ms | 16.22 ms | 19.428 ms | 511 | 495 | 1,166 |
 
 [Native detector](../cpp/detect.cpp) · [Per-image records and model hashes](../results/native_cpu.json) · [Python reference](paired-coco.md)
 

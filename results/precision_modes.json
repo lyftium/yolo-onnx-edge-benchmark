@@ -1,0 +1,166 @@
+{
+  "schema": "lyftium.edge_precision_modes.v1",
+  "dataset": {
+    "name": "detection-datasets/coco validation shard",
+    "shard_sha256": "dc7a465827eab75e825eb38c9993e6b04fcf918fc2f034504d5760aedfa71d7c",
+    "calibration_images": 32,
+    "evaluation_images": 512,
+    "objects": 3767
+  },
+  "weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+  "protocol": {
+    "imgsz": 320,
+    "conf": 0.25,
+    "nms_iou": 0.45,
+    "match_iou": 0.5,
+    "bootstrap_resamples": 5000,
+    "bootstrap_seed": 42
+  },
+  "rows": [
+    {
+      "precision_mode": "fp32",
+      "status": "measured",
+      "p50_ms": 13.255,
+      "p95_ms": 16.466,
+      "matched_objects": 1342,
+      "tp_fp_fn": [
+        1342,
+        450,
+        2425
+      ],
+      "precision": 0.74888,
+      "recall": 0.35625,
+      "f1": 0.48282,
+      "f1_ci95_low": 0.45751,
+      "f1_ci95_high": 0.50918,
+      "model_bytes": 10575986,
+      "hardware_label": "Linux x86_64 Intel Xeon CPU, 2 intra-op threads",
+      "source_records": "results/precision_modes_records.json"
+    },
+    {
+      "precision_mode": "ptq_mixed_int8",
+      "status": "measured",
+      "p50_ms": 10.156,
+      "p95_ms": 12.544,
+      "matched_objects": 1173,
+      "tp_fp_fn": [
+        1173,
+        357,
+        2594
+      ],
+      "precision": 0.76667,
+      "recall": 0.31139,
+      "f1": 0.44289,
+      "f1_ci95_low": 0.4177,
+      "f1_ci95_high": 0.47008,
+      "model_bytes": 4364001,
+      "hardware_label": "Linux x86_64 Intel Xeon CPU, 2 intra-op threads",
+      "source_records": "results/precision_modes_records.json"
+    },
+    {
+      "precision_mode": "ptq_full_int8",
+      "status": "measured",
+      "p50_ms": 8.262,
+      "p95_ms": 10.154,
+      "matched_objects": 361,
+      "tp_fp_fn": [
+        361,
+        7,
+        3406
+      ],
+      "precision": 0.98098,
+      "recall": 0.09583,
+      "f1": 0.17461,
+      "f1_ci95_low": 0.1547,
+      "f1_ci95_high": 0.19713,
+      "model_bytes": 3061426,
+      "hardware_label": "Linux x86_64 Intel Xeon CPU, 2 intra-op threads",
+      "source_records": "results/precision_modes_records.json"
+    },
+    {
+      "precision_mode": "qat_mixed_int8",
+      "status": "pending_measurement",
+      "p50_ms": null,
+      "p95_ms": null,
+      "matched_objects": null,
+      "tp_fp_fn": null,
+      "precision": null,
+      "recall": null,
+      "f1": null,
+      "f1_ci95_low": null,
+      "f1_ci95_high": null,
+      "model_bytes": null,
+      "hardware_label": null,
+      "source_records": null
+    }
+  ],
+  "paired_comparisons": [
+    {
+      "a": "ptq_mixed_int8",
+      "b": "fp32",
+      "f1_delta": -0.03993,
+      "delta_ci95": [
+        -0.05045,
+        -0.02953
+      ],
+      "p50_ratio": 0.7662
+    },
+    {
+      "a": "ptq_full_int8",
+      "b": "fp32",
+      "f1_delta": -0.30821,
+      "delta_ci95": [
+        -0.32941,
+        -0.2875
+      ],
+      "p50_ratio": 0.6233
+    },
+    {
+      "a": "qat_mixed_int8",
+      "b": "fp32",
+      "f1_delta": null,
+      "delta_ci95": [
+        null,
+        null
+      ],
+      "p50_ratio": null
+    },
+    {
+      "a": "ptq_full_int8",
+      "b": "ptq_mixed_int8",
+      "f1_delta": -0.26829,
+      "delta_ci95": [
+        -0.28922,
+        -0.24854
+      ],
+      "p50_ratio": 0.8135
+    },
+    {
+      "a": "qat_mixed_int8",
+      "b": "ptq_mixed_int8",
+      "f1_delta": null,
+      "delta_ci95": [
+        null,
+        null
+      ],
+      "p50_ratio": null
+    }
+  ],
+  "separate_blocks": [
+    {
+      "name": "kd_classification_eoir",
+      "source": "results/distillation_benchmark.json",
+      "note": "classification on synthetic 32x32 EO/IR chips; not comparable with COCO detection rows"
+    },
+    {
+      "name": "tensorrt_t4",
+      "source": "results/tensorrt.json",
+      "note": "Tesla T4, 64 images, FP32 vs FP16; different timer and subset"
+    }
+  ],
+  "limits": [
+    "single operating point (conf=0.25, NMS IoU=0.45, match IoU=0.50), not COCO AP",
+    "one 32-image calibration set",
+    "latency depends on host load and is only compared within the same hardware_label"
+  ]
+}

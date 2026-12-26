@@ -1,0 +1,57 @@
+{
+  "dataset": "detection-datasets/coco validation shard (public)",
+  "shard_sha256": "dc7a465827eab75e825eb38c9993e6b04fcf918fc2f034504d5760aedfa71d7c",
+  "weights": "yolo11n.pt",
+  "weights_sha256": "0ebbc80d4a7680d14987a577cd21342b65ecfd94632bd9a8da63ae6417644ee1",
+  "split": "validation shard; first 32 rows calibration (excluded), next 512 distinct image IDs evaluation",
+  "n_images": 512,
+  "n_objects": 3767,
+  "imgsz": 320,
+  "ap_protocol": {
+    "conf_min": 0.001,
+    "nms_iou": 0.45,
+    "max_det_per_image": 100,
+    "matching": "greedy, same class, score-descending",
+    "interpolation": "101-point",
+    "iou_thresholds": [
+      0.5,
+      0.55,
+      0.6,
+      0.65,
+      0.7,
+      0.75,
+      0.8,
+      0.85,
+      0.9,
+      0.95
+    ],
+    "note": "COCO-style AP computed on the 512-image subset in 320px letterbox coordinates; not the full COCO val2017 5k protocol"
+  },
+  "seed": 42,
+  "hardware": "Linux x86_64 Intel Xeon CPU",
+  "threads": 2,
+  "onnxruntime": "1.32.0",
+  "modes": {
+    "fp32": {
+      "map50": 0.44116,
+      "map50_95": 0.30903,
+      "classes_with_gt": 78,
+      "detections": 25861,
+      "model_bytes": 10575986
+    },
+    "ptq_mixed_int8": {
+      "map50": 0.40985,
+      "map50_95": 0.28491,
+      "classes_with_gt": 78,
+      "detections": 25559,
+      "model_bytes": 4364001
+    },
+    "ptq_full_int8": {
+      "map50": 0.11061,
+      "map50_95": 0.08992,
+      "classes_with_gt": 78,
+      "detections": 368,
+      "model_bytes": 3061426
+    }
+  }
+}

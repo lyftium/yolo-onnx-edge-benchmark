@@ -2,17 +2,17 @@
 
 **512 labelled images · 3,767 objects · three CPU exports.** On a COCO validation subset, mixed INT8 reduced median inference time from 23.03 to 14.76 ms. It also missed 175 more objects than FP32. Full INT8 reached 99.13% precision while finding just 9.11% of the labelled objects.
 
-[Read the paired experiment](docs/paired-coco.md) · [Inspect image-level counts](results/paired.json) · [Recompute uncertainty](src/yolo_edge_bench/paired_report.py)
+[Read the paired experiment](docs/paired-coco.md) · [Precision-mode comparison (PTQ vs QAT)](docs/precision-modes.md) · [Inspect image-level counts](results/paired.json) · [Recompute uncertainty](src/yolo_edge_bench/paired_report.py)
 
 ## Does FP16 improve latency on a Tesla T4?
 
-I ran two TensorRT engines on the same 64 COCO images. Allowing FP16 cut the median from 1.70 to 1.38 ms, but the 95th percentile rose from 1.71 to 2.48 ms. All 47 calls above 2 ms fell in the first measured FP16 pass.
+I ran two TensorRT engines on the same 64 COCO images. Allowing FP16 cut the median from 1.70 to 1.38 ms, but the 95th percentile rose from 1.71 to 2.48 ms and the 99th percentile from 1.724 to 2.484 ms. All 47 calls above 2 ms fell in the first measured FP16 pass.
 
 [See the five passes](https://lyftium.github.io/#gpu-replay) · [Reproduce on Kaggle](docs/gpu.md) · [Raw GPU measurements](results/tensorrt.json)
 
 ## Would it keep up at 60 fps?
 
-I implemented YOLO11n inference and class-aware filtering in C++17. On an M1 Pro CPU, mixed INT8 finished within 16.67 ms on 495 of 512 images. FP32 did so on zero. Neither timing includes camera capture or preprocessing.
+I implemented YOLO11n inference and class-aware filtering in C++17. On an M1 Pro CPU, mixed INT8 finished within 16.67 ms on 495 of 512 images. FP32 did so on zero. The 99th percentile was 19.428 ms for mixed INT8 and 31.707 ms for FP32. Neither timing includes camera capture or preprocessing.
 
 [Change the frame rate](https://lyftium.github.io/#frame-budget) · [Reproduce the native run](docs/native.md) · [C++ source](cpp/detect.cpp)
 
@@ -168,7 +168,7 @@ yolo-edge-distill --n-train 1200 --n-test 600 --epochs 15 --seed 42 --threads 4 
 ## Limits
 
 - **Calibration & parity scope:** Static QDQ calibration uses 6 deterministic augmentations of a single image (`bus.jpg`), and `detection_parity` checks output drift on 5 objects (also noting mixed QDQ emitted 1–2 extra low-threshold candidates). A production INT8 release requires a representative 100–500 image calibration set and full dataset `mAP@50–95` validation.
-- **Target hardware:** Measured on Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). NVIDIA Jetson Orin / TensorRT FP16 & calibrated INT8 numbers will differ and must be profiled on target silicon.
+- **Target hardware:** The CPU tables in this section were measured on Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). TensorRT FP32 and FP16-allowed engines were measured separately on a Tesla T4 ([`results/tensorrt.json`](results/tensorrt.json)). TensorRT INT8 and Jetson hardware were not measured and must be profiled on target silicon.
 - **Tracker scope:** Evaluated on synthetic 2D constant-velocity trajectories with Gaussian box noise and a 3-frame dropout; nonlinear maneuvers, camera ego-motion, and crowded appearance-based re-ID are not tested here. The published **0** ID-switch figures are not a real MOT score.
 
 ---
@@ -186,6 +186,11 @@ Quote published numbers only from these result files. Walkthrough: [Demo](docs/D
 | [`results/tiling_benchmark.json`](results/tiling_benchmark.json) | Full-frame vs overlapping tiled small-object recall | Synthetic 1920×1920 canvas with 20 embedded targets |
 | [`results/model_registry.json`](results/model_registry.json) | Promotion gate over the edge-benchmark receipt | CI asserts this file matches a live `yolo-edge-gate` run |
 | [`results/mlflow_runs_export.json`](results/mlflow_runs_export.json) | Dry-run MLflow export (`run_count: 17`) | Export of the receipts above; not a live tracking server |
+| [`results/precision_modes.json`](results/precision_modes.json) | Unified 512-COCO precision-mode comparison (FP32 / PTQ / pending QAT) with own & delta 95% CIs | Single operating point (`conf=0.25`); EO/IR KD and T4 TensorRT kept in separate non-comparable blocks |
+| [`results/paired.json`](results/paired.json) | Per-image counts and CPU latency for FP32, full INT8 and mixed INT8 on 512 COCO images | Apple M1 Pro Python run; one timed call per image |
+| [`results/paired_summary.json`](results/paired_summary.json) | Pooled precision, recall, F1, paired F1 intervals and p50 / p95 latency | Recomputed from `results/paired.json` |
+| [`results/native_cpu.json`](results/native_cpu.json) | C++17 per-image latency and counts for FP32 and mixed INT8, plus model hashes | Includes filtering; different runtime and timer from the Python paired run |
+| [`results/tensorrt.json`](results/tensorrt.json) | Tesla T4 TensorRT FP32 and FP16-allowed timings over five passes, plus per-image counts | 64-image diagnostic subset; TensorRT INT8 not measured |
 
 ---
 

@@ -6,10 +6,10 @@ This experiment isolates the time for a GPU to run YOLO11n when a single 320 × 
 
 On a Kaggle Tesla T4 with TensorRT 10.13.3.9, enabling FP16 lowered median latency by 19%. **All 47 calls above 2 ms occurred during the first measured FP16 pass.** Even after 20 warmups, the median moved from 2.476 ms to 1.112 ms across five passes. The reason is unresolved. I would repeat with interleaved engines and GPU clock telemetry before setting a latency target.
 
-| Engine | Median | 95th percentile | Calls over 2 ms |
-|---|---:|---:|---:|
-| FP32 | 1.700 ms | 1.715 ms | 0 / 320 |
-| FP16 allowed | 1.375 ms | 2.478 ms | 47 / 320 |
+| Engine | Median | 95th percentile | 99th percentile | Calls over 2 ms |
+|---|---:|---:|---:|---:|
+| FP32 | 1.700 ms | 1.715 ms | 1.724 ms | 0 / 320 |
+| FP16 allowed | 1.375 ms | 2.478 ms | 2.484 ms | 47 / 320 |
 
 | Median in ms | Pass 1 | Pass 2 | Pass 3 | Pass 4 | Pass 5 |
 |---|---:|---:|---:|---:|---:|
