@@ -1,7 +1,7 @@
-"""Score Kaggle tensors locally against the original labelled shard."""
+"""Score GPU tensors locally against the original labelled shard."""
 
 import json
-import sys
+import hashlib
 from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
@@ -14,7 +14,7 @@ from yolo_edge_bench.labelled import (
 )
 
 
-def score(source, folder):
+def score(source, folder, output):
     verify(source, SHARD)
     report = json.loads((folder / "timings.json").read_text())
     ref = json.loads(Path("results/paired.json").read_text())
@@ -25,7 +25,17 @@ def score(source, folder):
             raise ValueError("Calibration mismatch")
     if report["ids"] != [row["image_id"] for row in ref["records"][:64]]:
         raise ValueError("Expected the first 64 evaluation images")
-    labels = [prepare(next(rows))[1:] for uid in report["ids"]]
+    labels = []
+    pixels = hashlib.sha256()
+    for uid in report["ids"]:
+        row = next(rows)
+        if row["image_id"] != uid:
+            raise ValueError("Source image mismatch")
+        image, classes, boxes = prepare(row)
+        pixels.update((image * 255).round().astype(np.uint8).tobytes())
+        labels.append((classes, boxes))
+    if "pixels_sha256" in report and pixels.hexdigest() != report["pixels_sha256"]:
+        raise ValueError("Input pixels differ from reference")
     report["counts"] = {}
     for name in ("fp32", "fp16_allowed"):
         times = np.array(report["runs"][name])
@@ -40,8 +50,15 @@ def score(source, folder):
         ]
         report["counts"][name] = result
         print(name, np.percentile(times, [50, 95]), np.sum(result, axis=0))
-    Path("results/tensorrt.json").write_text(json.dumps(report) + "\n")
+    with output.open("x") as f:
+        f.write(json.dumps(report) + "\n")
 
 
 if __name__ == "__main__":
-    score(Path(sys.argv[1]), Path(sys.argv[2]))
+    import argparse
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("source", type=Path)
+    parser.add_argument("folder", type=Path)
+    args = parser.parse_args()
+    score(args.source, args.folder, args.folder / "scored.json")

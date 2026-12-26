@@ -8,7 +8,7 @@
 
 I ran two TensorRT engines on the same 64 COCO images. Allowing FP16 cut the median from 1.70 to 1.38 ms, but the 95th percentile rose from 1.71 to 2.48 ms and the 99th percentile from 1.724 to 2.484 ms. All 47 calls above 2 ms fell in the first measured FP16 pass.
 
-[See the five passes](https://lyftium.github.io/#gpu-replay) · [Reproduce on Kaggle](docs/gpu.md) · [Raw GPU measurements](results/tensorrt.json)
+[See the five passes](https://lyftium.github.io/#gpu-replay) · [Reproduce on Kaggle](docs/gpu.md) · [Raw GPU measurements](results/tensorrt.json) · [Offline Jetson protocol, hardware test pending](docs/embedded.md)
 
 ## Would it keep up at 60 fps?
 

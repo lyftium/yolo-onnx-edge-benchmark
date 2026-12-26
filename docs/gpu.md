@@ -27,8 +27,10 @@ Both engines matched **171 of 440** labelled objects, missed 269 and produced 62
 - Execute 20 warmups and five passes over the 64 images per engine, batch size one. Measure host wall time from enqueue through CUDA stream synchronization. Exclude engine build, image preparation, host transfers and decoding. FP32 runs first, so order and clocks can affect differences.
 - Score the last pass locally with the same class-aware suppression, confidence cutoff of 0.25 and matching IoU of 0.50 as the CPU experiment. Repeated timings are correlated. Only 64 distinct images contribute labels.
 
+[Repeat offline on a Jetson](embedded.md) · Device validation pending
+
 ## Reproduce
 
 1. From the repository root, complete the [paired setup](paired-coco.md) to produce the scratch directory. Run `python cpp/prepare_gpu.py scratch/val.parquet scratch/images.npz`.
 2. Place only `images.npz` and `yolo11n.onnx` from scratch in a private Kaggle input. Run [replay_gpu.py](../cpp/replay_gpu.py) with GPU and internet enabled for the dependency installation.
-3. Download the resulting `timings.json`, `fp32.npy` and `fp16_allowed.npy` into scratch. Run `python cpp/score_gpu.py scratch/val.parquet scratch` to regenerate the timings and per-image counts. The public results omit image pixels, model weights and raw predictions.
+3. Download the resulting `timings.json`, `fp32.npy` and `fp16_allowed.npy` into scratch. Run `python cpp/score_gpu.py scratch/val.parquet scratch` to create `scratch/scored.json` with timings and per-image counts. Use a fresh directory for each run. The public results omit image pixels, model weights and raw predictions.
