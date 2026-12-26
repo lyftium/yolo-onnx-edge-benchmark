@@ -37,7 +37,7 @@ def compute_eval_config_sha256(summary: dict[str, Any]) -> str:
     dataset = summary.get("dataset", {})
     protocol = summary.get("protocol", {})
     rows = summary.get("rows", [])
-    modes = sorted(str(r["precision_mode"]) for r in rows if "precision_mode" in r)
+    modes = sorted(str(r["precision_mode"]) for r in rows if "precision_mode" in r and r.get("f1") is not None)
     payload = {
         "shard_sha256": dataset.get("shard_sha256"),
         "weights_sha256": summary.get("weights_sha256"),
@@ -301,6 +301,18 @@ def evaluate_regression(
 
     for b in baseline.get("rows", []):
         mode = str(b["precision_mode"])
+        if b.get("f1") is None:
+            checks.append(
+                {
+                    "precision_mode": mode,
+                    "metric": "f1",
+                    "baseline": None,
+                    "candidate": None,
+                    "limit": None,
+                    "decision": "skipped_unmeasured",
+                }
+            )
+            continue
         c = cand_rows.get(mode)
         if c is None:
             checks.append(
@@ -316,6 +328,19 @@ def evaluate_regression(
             any_fail = True
             continue
 
+        if c.get("f1") is None:
+            checks.append(
+                {
+                    "precision_mode": mode,
+                    "metric": "f1",
+                    "baseline": float(b["f1"]),
+                    "candidate": None,
+                    "limit": round(float(b["f1"]) - max_f1_drop, 5),
+                    "decision": "fail",
+                }
+            )
+            any_fail = True
+            continue
         base_f1 = float(b["f1"])
         cand_f1 = float(c["f1"])
         f1_limit = round(base_f1 - max_f1_drop, 5)

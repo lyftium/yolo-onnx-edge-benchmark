@@ -128,3 +128,26 @@ def test_cli_exit_codes_and_registry_untouched(tmp_path: Path) -> None:
     assert rc_fail == 1
     assert json.loads(out_fail.read_text(encoding="utf-8"))["decision"] == "fail"
     assert registry_path.read_bytes() == registry_before
+
+
+def test_unmeasured_extra_candidate_row_does_not_break_config_hash() -> None:
+    baseline = _load_baseline()
+    candidate = copy.deepcopy(baseline)
+    candidate["rows"].append(
+        {
+            "precision_mode": "qat_mixed_int8",
+            "matched_objects": None,
+            "f1": None,
+            "f1_ci95_low": None,
+            "f1_ci95_high": None,
+            "p50_ms": None,
+            "p95_ms": None,
+            "model_bytes": None,
+            "hardware_label": None,
+            "source_records": None,
+        }
+    )
+    candidate.pop("eval_config_sha256", None)
+    report = evaluate_regression(baseline, candidate)
+    assert report["eval_config_sha256"]["match"] is True
+    assert report["decision"] == "pass"
