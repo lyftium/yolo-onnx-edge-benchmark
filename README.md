@@ -2,7 +2,7 @@
 
 **512 labelled images · 3,767 objects · three CPU exports.** On a COCO validation subset, mixed INT8 reduced median inference time from 23.03 to 14.76 ms. It also missed 175 more objects than FP32. Full INT8 reached 99.13% precision while finding just 9.11% of the labelled objects.
 
-[Read the paired experiment](docs/paired-coco.md) · [Inspect image-level counts](results/paired.json) · [Recompute uncertainty](src/yolo_edge_bench/paired_report.py)
+[Read the paired experiment](docs/paired-coco.md) · [Precision-mode comparison (PTQ vs QAT)](docs/precision-modes.md) · [Inspect image-level counts](results/paired.json) · [Recompute uncertainty](src/yolo_edge_bench/paired_report.py)
 
 ## Does FP16 improve latency on a Tesla T4?
 
@@ -186,6 +186,7 @@ Quote published numbers only from these result files. Walkthrough: [Demo](docs/D
 | [`results/tiling_benchmark.json`](results/tiling_benchmark.json) | Full-frame vs overlapping tiled small-object recall | Synthetic 1920×1920 canvas with 20 embedded targets |
 | [`results/model_registry.json`](results/model_registry.json) | Promotion gate over the edge-benchmark receipt | CI asserts this file matches a live `yolo-edge-gate` run |
 | [`results/mlflow_runs_export.json`](results/mlflow_runs_export.json) | Dry-run MLflow export (`run_count: 17`) | Export of the receipts above; not a live tracking server |
+| [`results/precision_modes.json`](results/precision_modes.json) | Unified 512-COCO precision-mode comparison (FP32 / PTQ / pending QAT) with own & delta 95% CIs | Single operating point (`conf=0.25`); EO/IR KD and T4 TensorRT kept in separate non-comparable blocks |
 
 ---
 
