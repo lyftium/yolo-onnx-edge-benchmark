@@ -29,6 +29,7 @@ and are not mixed into these latency comparisons.
 - `model_bytes` is the serialized 320px ONNX size of each export from this run. Legacy `results/paired.json` rows did not record 320px ONNX byte sizes; `results/edge_benchmark.json` records 640px exports and is never copied here.
 - `qat_mixed_int8` is explicitly marked `pending_measurement` (`null` in [`results/precision_modes.json`](../results/precision_modes.json)) until the QAT fine-tune and 512-image CPU pass are executed.
 - Latency ratios (`p50_ratio`) are computed **only** when both modes share the exact same `hardware_label`.
+- 99th percentile latency from the same per-image records (`numpy.percentile`, linear): `fp32` 17.474 ms, `ptq_mixed_int8` 13.934 ms, `ptq_full_int8` 11.281 ms.
 
 
 ## COCO-style AP and footprint on the same 512 images (Linux x86_64 CPU)
