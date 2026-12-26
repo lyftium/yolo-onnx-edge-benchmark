@@ -1,0 +1,40 @@
+name: ML regression gate
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -e ".[dev]"
+      - name: Rebuild candidate summary from committed per-image records
+        run: |
+          if [ -f src/yolo_edge_bench/precision_report.py ]; then
+            PYTHONPATH=src python -m yolo_edge_bench.precision_report
+          else
+            yolo-edge-regress --build-from-paired results/paired.json --out /tmp/precision_modes.json
+          fi
+      - name: Registry and MLflow export stay reproducible
+        run: |
+          yolo-edge-gate --input results/edge_benchmark.json --out /tmp/reg.json
+          yolo-edge-mlflow --dry-run --out /tmp/mlflow.json
+      - name: Regression gate against frozen baseline
+        run: |
+          CANDIDATE=results/precision_modes.json
+          if [ ! -f "$CANDIDATE" ]; then
+            CANDIDATE=/tmp/precision_modes.json
+          fi
+          yolo-edge-regress --baseline results/regression_baseline.json \
+            --candidate "$CANDIDATE" \
+            --max-f1-drop 0.01 --max-p95-regression-pct 10 \
+            --out /tmp/regression_gate_report.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: regression-gate-report
+          path: /tmp/regression_gate_report.json
