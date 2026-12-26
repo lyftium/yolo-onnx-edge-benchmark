@@ -32,6 +32,7 @@ yolo-edge-tile = "yolo_edge_bench.tiling:main"
 yolo-edge-precision = "yolo_edge_bench.precision_modes:main"
 yolo-edge-qat = "yolo_edge_bench.qat:main"
 yolo-edge-precision-report = "yolo_edge_bench.precision_report:main"
+yolo-edge-regress = "yolo_edge_bench.regression_gate:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
