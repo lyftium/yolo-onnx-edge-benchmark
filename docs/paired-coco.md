@@ -2,11 +2,11 @@
 
 How much detection quality would we give up for faster CPU inference? I ran three exports of the same YOLO11n checkpoint on the same 512 labelled images. At a fixed confidence threshold of 0.25, I would keep FP32 when missed objects matter most. Mixed precision is a candidate when median latency must stay below 15 ms on this machine. Its 95th percentile still exceeds 35 ms.
 
-| ONNX Runtime CPU | Matched | Unmatched predictions | Missed | Precision | Recall | F1 | Median / p95 ms |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| FP32 | 1,341 | 450 | 2,426 | 74.87% | 35.60% | 48.25% | 23.03 / 52.89 |
-| INT8, FP32 head | 1,166 | 362 | 2,601 | 76.31% | 30.95% | 44.04% | 14.76 / 35.94 |
-| Full INT8 | 343 | 3 | 3,424 | 99.13% | 9.11% | 16.68% | 11.06 / 25.61 |
+| ONNX Runtime CPU | Matched | Unmatched predictions | Missed | Precision | Recall | F1 | Median / p95 ms | p99 ms |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| FP32 | 1,341 | 450 | 2,426 | 74.87% | 35.60% | 48.25% | 23.03 / 52.89 | 161.682 |
+| INT8, FP32 head | 1,166 | 362 | 2,601 | 76.31% | 30.95% | 44.04% | 14.76 / 35.94 | 80.697 |
+| Full INT8 | 343 | 3 | 3,424 | 99.13% | 9.11% | 16.68% | 11.06 / 25.61 | 60.256 |
 
 Full INT8 returned only 346 predictions for 3,767 labelled objects. A precision-only dashboard would favor this export even though it missed more than nine in ten annotations. The mixed export recovered 823 matches relative to full INT8, but still matched 175 fewer objects than FP32.
 

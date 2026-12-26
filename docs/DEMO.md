@@ -76,7 +76,7 @@ CI re-runs `yolo-edge-gate` on the committed [`results/edge_benchmark.json`](../
 ## Limitations
 
 - Detection calibration and parity use one image (`bus.jpg`) and 5 reference boxes. This is not a production INT8 release and not a dataset `mAP` score.
-- Hardware is Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). Jetson / TensorRT numbers were not measured here.
+- Hardware for the single-image CPU tables is Apple M1 Pro (`CPUExecutionProvider` and `CoreMLExecutionProvider`). TensorRT FP32 and FP16-allowed latency was measured separately on a Tesla T4 ([`results/tensorrt.json`](../results/tensorrt.json)). TensorRT INT8 and Jetson hardware were not measured here.
 - Tracker **0 ID switches** and **1.0000** recall are from synthetic 2D constant-velocity trajectories. They are not a real MOT score, not crowded re-ID, and not camera ego-motion.
 - Distillation chips and the tiling canvas are synthetic scenes.
 - Quote published numbers only from the result JSON files listed above.
