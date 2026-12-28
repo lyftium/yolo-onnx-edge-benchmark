@@ -191,9 +191,23 @@ Quote published numbers only from these result files. Walkthrough: [Demo](docs/D
 | [`results/paired_summary.json`](results/paired_summary.json) | Pooled precision, recall, F1, paired F1 intervals and p50 / p95 latency | Recomputed from `results/paired.json` |
 | [`results/native_cpu.json`](results/native_cpu.json) | C++17 per-image latency and counts for FP32 and mixed INT8, plus model hashes | Includes filtering; different runtime and timer from the Python paired run |
 | [`results/tensorrt.json`](results/tensorrt.json) | Tesla T4 TensorRT FP32 and FP16-allowed timings over five passes, plus per-image counts | 64-image diagnostic subset; TensorRT INT8 not measured |
+| [`results/yolo11_vs_rtdetr_t4.json`](results/yolo11_vs_rtdetr_t4.json) | Tesla T4 CNN+NMS (`yolo11n.pt`) vs. NMS-free Transformer (`rtdetr-l.pt`) Pareto receipt | `coco128` 128-image smoke validation split (not COCO val2017); warmup excluded |
+
+### CNN + NMS (`yolo11n`) vs. NMS-free Transformer (`rtdetr-l`) — Tesla T4 (`coco128`, `imgsz=640`)
+
+Measured via `scripts/kaggle_yolo11_vs_rtdetr_t4.py` on Kaggle **Tesla T4** (`results/yolo11_vs_rtdetr_t4.json`; batch size 1, 10 warmup + 40 PyTorch / 30 ONNX timed iterations, `CUDAExecutionProvider` active):
+
+| Detector | Arch | Params | ONNX MB | `mAP@50` / `mAP@50-95` | PyTorch FP32 p50 (FPS) | PyTorch FP16 p50 (FPS) | ONNX CUDA p50 (FPS) | Peak CUDA MB (FP32 / FP16) |
+|---|---|---:|---:|---:|---:|---:|---:|---:|
+| `yolo11n.pt` | CNN + NMS | 2.62M | 10.21 | `0.6737` / `0.5059` | **10.39 ms** (`96.2`) | 13.49 ms (`74.1`) | **9.37 ms** (`106.8`) | 81.8 / 52.1 |
+| `rtdetr-l.pt` | Hybrid Transformer (NMS-free) | 32.97M | 122.76 | **`0.8491` / `0.6538`** | 50.60 ms (`19.8`) | **47.64 ms** (`21.0`) | 50.38 ms (`19.9`) | 262.2 / 168.5 |
+
+- At batch size 1 on T4, `rtdetr-l` gains **`+0.1479 mAP@50-95`** over `yolo11n` at `5.4×` higher ONNX CUDA latency (`50.38` vs. `9.37 ms`) and `12×` larger ONNX footprint.
+- On tiny `yolo11n`, PyTorch FP16 was slower than FP32 (`13.49` vs. `10.39 ms`, kernel/cast overhead) while reducing peak VRAM by `36%`; ONNX Runtime CUDA was fastest (`9.37 ms`, `106.8 FPS`).
+- *Caveat:* `coco128` is a small 128-image smoke validation split (pretrained weights), not a full COCO `val2017` evaluation.
 
 ---
 
 ## Links
 
-[Demo](docs/DEMO.md) · [Evidence](#evidence) · `lyftium` · [GitHub Profile](https://github.com/lyftium) · [Portfolio](https://lyftium.github.io) · [VERICAD](https://github.com/lyftium/VERICAD)
+[Demo](docs/DEMO.md) · [Evidence](#evidence) · `lyftium` · [GitHub Profile](https://github.com/lyftium) · [Website](https://lyftium.github.io) · [VERICAD](https://github.com/lyftium/VERICAD)

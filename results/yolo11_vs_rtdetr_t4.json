@@ -1,0 +1,84 @@
+{
+  "schema": "yolo_edge_bench.yolo11_vs_rtdetr_t4.v1",
+  "cuda_available": true,
+  "cuda_name": "Tesla T4",
+  "dataset": "coco128",
+  "imgsz": 640,
+  "results": [
+    {
+      "model": "yolo11n.pt",
+      "architecture": "CNN + NMS",
+      "nms_free": false,
+      "params": 2624080,
+      "weights_mb": 5.354,
+      "coco128_map50": 0.6737,
+      "coco128_map50_95": 0.5059,
+      "pytorch_fp32": {
+        "n_iters": 40,
+        "p50_ms": 10.392,
+        "p95_ms": 11.151,
+        "fps_p50": 96.23,
+        "dtype": "fp32",
+        "peak_cuda_mb": 81.83
+      },
+      "pytorch_fp16": {
+        "n_iters": 40,
+        "p50_ms": 13.492,
+        "p95_ms": 14.165,
+        "fps_p50": 74.12,
+        "dtype": "fp16",
+        "peak_cuda_mb": 52.07
+      },
+      "onnx": {
+        "n_iters": 30,
+        "p50_ms": 9.366,
+        "p95_ms": 13.33,
+        "fps_p50": 106.77,
+        "providers": [
+          "CUDAExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "onnx_mb": 10.206,
+        "available": true
+      }
+    },
+    {
+      "model": "rtdetr-l.pt",
+      "architecture": "Hybrid Transformer (NMS-free)",
+      "nms_free": true,
+      "params": 32970476,
+      "weights_mb": 63.43,
+      "coco128_map50": 0.8491,
+      "coco128_map50_95": 0.6538,
+      "pytorch_fp32": {
+        "n_iters": 40,
+        "p50_ms": 50.604,
+        "p95_ms": 51.308,
+        "fps_p50": 19.76,
+        "dtype": "fp32",
+        "peak_cuda_mb": 262.2
+      },
+      "pytorch_fp16": {
+        "n_iters": 40,
+        "p50_ms": 47.644,
+        "p95_ms": 54.297,
+        "fps_p50": 20.99,
+        "dtype": "fp16",
+        "peak_cuda_mb": 168.45
+      },
+      "onnx": {
+        "n_iters": 30,
+        "p50_ms": 50.377,
+        "p95_ms": 51.458,
+        "fps_p50": 19.85,
+        "providers": [
+          "CUDAExecutionProvider",
+          "CPUExecutionProvider"
+        ],
+        "onnx_mb": 122.756,
+        "available": true
+      }
+    }
+  ],
+  "note": "Evaluated on coco128 (128-image smoke validation split, not COCO val2017); latencies exclude warmup."
+}
