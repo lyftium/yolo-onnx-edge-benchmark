@@ -4,6 +4,15 @@
 
 [Read the paired experiment](docs/paired-coco.md) · [Precision-mode comparison (PTQ vs QAT)](docs/precision-modes.md) · [Inspect image-level counts](results/paired.json) · [Recompute uncertainty](src/yolo_edge_bench/paired_report.py)
 
+### Also measured in this repository
+
+| Experiment | Headline measurement | Raw receipt |
+|---|---|---|
+| **VHR `1920×1920` overlapping tiling** | 16-tile `20%`-overlap cross-tile NMS lifted small-object recall from `0.75` (`15/20`, `55.2 ms`) to **`1.00`** (`20/20`, IoU `0.9312`) FP32 and `0.90` (`18/20`) mixed INT8. | [`results/tiling_benchmark.json`](results/tiling_benchmark.json) |
+| **CNN+NMS vs. NMS-free Transformer (T4)** | `YOLO11n` (`2.62M`, ONNX CUDA `9.37 ms` / `106.8 FPS`, `0.6737` mAP@50) vs. `RT-DETR-L` (`32.97M`, FP16 `47.64 ms` / `21.0 FPS`, `0.8491` mAP@50) on `coco128`. | [`results/yolo11_vs_rtdetr_t4.json`](results/yolo11_vs_rtdetr_t4.json) |
+| **Teacher → Student distillation (EO/IR)** | `70.3×` param compression (`601K → 8.55K`, `34.9 KB` ONNX) and `46.2×` ORT speedup (`35.5 µs`); honest `+0.17 pp` capacity-gap finding vs. scratch under noise. | [`results/distillation_benchmark.json`](results/distillation_benchmark.json) |
+| **Native tracker + MLflow/CI promotion gate** | C++17 (`0.875 µs`) & Rust `forbid(unsafe_code)` (`0.916 µs`) Kalman trackers (`0` IDSW, synthetic), automated `yolo-edge-gate` CI drift check, and `17`-run MLflow export. | [`results/model_registry.json`](results/model_registry.json) · [`mlflow_runs_export.json`](results/mlflow_runs_export.json) |
+
 ## Does FP16 improve latency on a Tesla T4?
 
 I ran two TensorRT engines on the same 64 COCO images. Allowing FP16 cut the median from 1.70 to 1.38 ms, but the 95th percentile rose from 1.71 to 2.48 ms and the 99th percentile from 1.724 to 2.484 ms. All 47 calls above 2 ms fell in the first measured FP16 pass.
