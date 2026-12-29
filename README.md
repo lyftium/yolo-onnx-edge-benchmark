@@ -8,7 +8,8 @@
 
 | Experiment | Headline measurement | Raw receipt |
 |---|---|---|
-| **VHR `1920×1920` overlapping tiling** | 16-tile `20%`-overlap cross-tile NMS lifted small-object recall from `0.75` (`15/20`, `55.2 ms`) to **`1.00`** (`20/20`, IoU `0.9312`) FP32 and `0.90` (`18/20`) mixed INT8. | [`results/tiling_benchmark.json`](results/tiling_benchmark.json) |
+| **Real VisDrone2019-DET aerial tiling & distillation (T4)** | Zero-leakage sequence-grouped UAV split (`800/200` imgs, `67%` small `<32² px` objects): `2×2` overlapping tiling lifted `YOLO11n` small-object recall **`+12.51 pp`** (`20.0% → 32.5%`, `21.6 ms` p50) and distilled **`+13.28 pp`** (`20.8% → 34.1%`, `23.6 ms`); `960px` teacher pseudo-boxes traded precision (`0.487 → 0.369`) for recall (`+0.40 pp`, flat `-0.08 pp` mAP@50-95). | [`results/visdrone_distill_tiling_t4.json`](results/visdrone_distill_tiling_t4.json) |
+| **VHR `1920×1920` overlapping tiling (synthetic)** | 16-tile `20%`-overlap cross-tile NMS lifted small-object recall from `0.75` (`15/20`, `55.2 ms`) to **`1.00`** (`20/20`, IoU `0.9312`) FP32 and `0.90` (`18/20`) mixed INT8. | [`results/tiling_benchmark.json`](results/tiling_benchmark.json) |
 | **CNN+NMS vs. NMS-free Transformer (T4)** | `YOLO11n` (`2.62M`, ONNX CUDA `9.37 ms` / `106.8 FPS`, `0.6737` mAP@50) vs. `RT-DETR-L` (`32.97M`, FP16 `47.64 ms` / `21.0 FPS`, `0.8491` mAP@50) on `coco128`. | [`results/yolo11_vs_rtdetr_t4.json`](results/yolo11_vs_rtdetr_t4.json) |
 | **Teacher → Student distillation (EO/IR)** | `70.3×` param compression (`601K → 8.55K`, `34.9 KB` ONNX) and `46.2×` ORT speedup (`35.5 µs`); honest `+0.17 pp` capacity-gap finding vs. scratch under noise. | [`results/distillation_benchmark.json`](results/distillation_benchmark.json) |
 | **Native tracker + MLflow/CI promotion gate** | C++17 (`0.875 µs`) & Rust `forbid(unsafe_code)` (`0.916 µs`) Kalman trackers (`0` IDSW, synthetic), automated `yolo-edge-gate` CI drift check, and `17`-run MLflow export. | [`results/model_registry.json`](results/model_registry.json) · [`mlflow_runs_export.json`](results/mlflow_runs_export.json) |
@@ -201,6 +202,28 @@ Quote published numbers only from these result files. Walkthrough: [Demo](docs/D
 | [`results/native_cpu.json`](results/native_cpu.json) | C++17 per-image latency and counts for FP32 and mixed INT8, plus model hashes | Includes filtering; different runtime and timer from the Python paired run |
 | [`results/tensorrt.json`](results/tensorrt.json) | Tesla T4 TensorRT FP32 and FP16-allowed timings over five passes, plus per-image counts | 64-image diagnostic subset; TensorRT INT8 not measured |
 | [`results/yolo11_vs_rtdetr_t4.json`](results/yolo11_vs_rtdetr_t4.json) | Tesla T4 CNN+NMS (`yolo11n.pt`) vs. NMS-free Transformer (`rtdetr-l.pt`) Pareto receipt | `coco128` 128-image smoke validation split (not COCO val2017); warmup excluded |
+| [`results/visdrone_distill_tiling_t4.json`](results/visdrone_distill_tiling_t4.json) | Real VisDrone2019-DET aerial Teacher (`YOLO11m`) vs. Student (`YOLO11n`) baseline & distilled + `2×2` overlapping tiling receipt | Sequence-grouped zero-leakage subset (`800` train / `200` val, `47`/`28` disjoint flight sequences, 12 epochs, Tesla T4) |
+
+### Real Aerial UAV Detection, Response Distillation & Tiling — VisDrone2019-DET (Tesla T4)
+
+Measured via [`scripts/kaggle_visdrone_distill_t4.py`](scripts/kaggle_visdrone_distill_t4.py) on **VisDrone2019-DET** (`results/visdrone_distill_tiling_t4.json`, `10` aerial classes, strictly grouped by drone flight sequence with `sequence_overlap = 0`, `800` train / `200` val images, `15,160` val GT boxes of which `10,153` (`66.97%`) are small `<32×32 px` objects; `12` epochs, `imgsz=640`, `seed=42`):
+
+| Model | Params | Weights | `mAP@50` | `mAP@50-95` | Precision | Recall | T4 FP16 p50 (FPS) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `teacher_yolo11m` | 20.06M | 38.6 MB | `0.2548` | `0.1537` | `0.3983` | `0.2734` | `18.31 ms` (`54.6`) |
+| `student_yolo11n_baseline` | **2.61M** (`7.69×` smaller) | **5.23 MB** | `0.1594` | `0.0914` | `0.4867` | `0.1916` | `14.45 ms` (`69.2`) |
+| `student_yolo11n_distilled` (`+5,117` 960px teacher boxes) | **2.61M** (`7.69×` smaller) | **5.23 MB** | `0.1570` (`-0.24 pp`) | `0.0906` (`-0.08 pp`) | `0.3691` | `0.1956` (`+0.40 pp`) | **`13.67 ms`** (`73.2`, `1.34×`) |
+
+Real aerial `2×2` overlapping tiling (`20%` overlap + class-aware cross-tile NMS, `conf=0.25`, `IoU=0.50`) on 40 held-out VisDrone val frames (`2,012` GT boxes, `1,303` small `<32² px` boxes):
+
+| Student & Inference Mode | Small-Object Recall (`<32² px`) | Overall Recall | Overall Precision | T4 p50 Latency |
+|---|---:|---:|---:|---:|
+| `student_baseline` · full-frame `640` | `0.2003` (`261/1,303`) | `0.3598` (`724/2,012`) | `0.7126` | `16.88 ms` |
+| `student_baseline` · **`2×2` overlapping tiles** | **`0.3254` (`+12.51 pp`)** (`424/1,303`) | **`0.4612` (`+10.14 pp`)** | `0.6471` | `21.59 ms` |
+| `student_distilled` · full-frame `640` | `0.2080` (`271/1,303`) | `0.3628` (`730/2,012`) | `0.6530` | `18.82 ms` |
+| `student_distilled` · **`2×2` overlapping tiles** | **`0.3408` (`+13.28 pp`)** (`444/1,303`) | **`0.4712` (`+10.84 pp`)** | `0.5888` | `23.57 ms` |
+
+- **Empirical takeaway:** On real high-altitude aerial imagery where two-thirds of targets are `<32² px`, `2×2` overlapping tiling was the dominant recall lever (`+12.51` to `+13.28 pp` small-object recall at `+4.7 ms` T4 latency). Hard-label pseudo-box response distillation (`conf >= 0.35`, `+5,117` teacher boxes) shifted the student operating point toward higher small-object recall (`444` vs. `424` small objects tiled; `+0.40 pp` val recall) while reducing precision (`0.4867 → 0.3691`), leaving `mAP@50-95` flat (`-0.08 pp`) — motivating stricter teacher score filtering or feature-level CWD distillation rather than raw pseudo-box augmentation.
 
 ### CNN + NMS (`yolo11n`) vs. NMS-free Transformer (`rtdetr-l`) — Tesla T4 (`coco128`, `imgsz=640`)
 

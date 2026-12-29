@@ -1,0 +1,154 @@
+{
+  "dataset": "VisDrone2019-DET (sequence-grouped subset)",
+  "deltas_distilled_vs_baseline": {
+    "fp16_speedup_vs_teacher": 1.34,
+    "map50_95_pp": -0.08,
+    "map50_pp": -0.24,
+    "param_compression_vs_teacher": 7.69,
+    "recall_pp": 0.4
+  },
+  "distillation_config": {
+    "gt_train_boxes": 42614,
+    "teacher_conf": 0.35,
+    "teacher_distilled_boxes_added": 5117,
+    "teacher_infer_imgsz": 960
+  },
+  "hardware": "Tesla T4",
+  "limits": [
+    "Subset of VisDrone2019-DET (800 train / 200 val images, strictly grouped by drone flight sequence for zero leakage) trained for 12 epochs on Tesla T4.",
+    "Response distillation augments training labels with 960px teacher detections (conf>=0.35); validation uses untouched ground-truth labels only.",
+    "Latency measured on Tesla T4 FP16 (batch 1, warmup excluded); Jetson Orin deployment still requires on-device TensorRT profiling."
+  ],
+  "models": {
+    "student_yolo11n_baseline": {
+      "fp16_fps_p50": 69.18,
+      "fp16_p50_ms": 14.454,
+      "fp16_p95_ms": 15.599,
+      "map50": 0.1594,
+      "map50_95": 0.0914,
+      "params": 2607070,
+      "precision": 0.4867,
+      "recall": 0.1916,
+      "train_seconds": 130.5,
+      "weights_mb": 5.228
+    },
+    "student_yolo11n_distilled": {
+      "fp16_fps_p50": 73.18,
+      "fp16_p50_ms": 13.665,
+      "fp16_p95_ms": 15.206,
+      "map50": 0.157,
+      "map50_95": 0.0906,
+      "params": 2607070,
+      "precision": 0.3691,
+      "recall": 0.1956,
+      "train_seconds": 129.5,
+      "weights_mb": 5.228
+    },
+    "teacher_yolo11m": {
+      "fp16_fps_p50": 54.61,
+      "fp16_p50_ms": 18.311,
+      "fp16_p95_ms": 20.742,
+      "map50": 0.2548,
+      "map50_95": 0.1537,
+      "params": 20060718,
+      "precision": 0.3983,
+      "recall": 0.2734,
+      "train_seconds": 365.3,
+      "weights_mb": 38.625
+    }
+  },
+  "real_aerial_tiling": {
+    "student_baseline": {
+      "full_frame_640": {
+        "gt_boxes": 2012,
+        "images": 40,
+        "matched_boxes": 724,
+        "overall_precision": 0.7126,
+        "overall_recall": 0.3598,
+        "p50_ms": 16.88,
+        "pred_boxes": 1016,
+        "small_gt_boxes": 1303,
+        "small_matched_boxes": 261,
+        "small_object_recall": 0.2003
+      },
+      "overall_recall_delta_pp": 10.14,
+      "small_object_recall_delta_pp": 12.51,
+      "tiled_2x2_overlap20_640": {
+        "gt_boxes": 2012,
+        "images": 40,
+        "matched_boxes": 928,
+        "overall_precision": 0.6471,
+        "overall_recall": 0.4612,
+        "overlap_ratio": 0.2,
+        "p50_ms": 21.59,
+        "pred_boxes": 1434,
+        "small_gt_boxes": 1303,
+        "small_matched_boxes": 424,
+        "small_object_recall": 0.3254,
+        "tiles_per_frame": 4
+      }
+    },
+    "student_distilled": {
+      "full_frame_640": {
+        "gt_boxes": 2012,
+        "images": 40,
+        "matched_boxes": 730,
+        "overall_precision": 0.653,
+        "overall_recall": 0.3628,
+        "p50_ms": 18.82,
+        "pred_boxes": 1118,
+        "small_gt_boxes": 1303,
+        "small_matched_boxes": 271,
+        "small_object_recall": 0.208
+      },
+      "overall_recall_delta_pp": 10.84,
+      "small_object_recall_delta_pp": 13.28,
+      "tiled_2x2_overlap20_640": {
+        "gt_boxes": 2012,
+        "images": 40,
+        "matched_boxes": 948,
+        "overall_precision": 0.5888,
+        "overall_recall": 0.4712,
+        "overlap_ratio": 0.2,
+        "p50_ms": 23.57,
+        "pred_boxes": 1610,
+        "small_gt_boxes": 1303,
+        "small_matched_boxes": 444,
+        "small_object_recall": 0.3408,
+        "tiles_per_frame": 4
+      }
+    }
+  },
+  "schema": "yolo_edge_bench.visdrone_distill_tiling_t4.v1",
+  "split": {
+    "classes": [
+      "pedestrian",
+      "people",
+      "bicycle",
+      "car",
+      "van",
+      "truck",
+      "tricycle",
+      "awning-tricycle",
+      "bus",
+      "motor"
+    ],
+    "num_classes": 10,
+    "sequence_overlap": 0,
+    "split_manifest_sha256": "cc9907db5fad2f2511aab6bc2e6191e6a389e51b4f003f7f0621374151688b15",
+    "train_images": 800,
+    "train_sequences": 47,
+    "val_gt_boxes": 15160,
+    "val_images": 200,
+    "val_sequences": 28,
+    "val_small_box_share": 0.6697,
+    "val_small_gt_boxes_lt_32sq": 10153,
+    "zero_leakage": true
+  },
+  "training_config": {
+    "batch": 16,
+    "epochs": 12,
+    "imgsz": 640,
+    "seed": 42
+  }
+}
