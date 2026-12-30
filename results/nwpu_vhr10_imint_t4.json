@@ -1,0 +1,143 @@
+{
+  "dataset": "NWPU VHR-10 (10 geospatial overhead satellite classes)",
+  "hardware": "Tesla T4",
+  "limits": [
+    "NWPU VHR-10 contains 650 annotated satellite images (horizontal bounding boxes, not oriented OBB); 80/20 SHA-256-disjoint split (seed=42).",
+    "Trained for 25 epochs on Tesla T4; RT-DETR-L uses batch=8 to fit VRAM cleanly alongside YOLO11n/m at batch=16.",
+    "Latency measured at batch=1 FP16 on Tesla T4 (warmup excluded); target-edge deployment requires Jetson/TensorRT INT8 profiling."
+  ],
+  "models": {
+    "rtdetr_l": {
+      "architecture": "Hybrid Transformer (NMS-free)",
+      "fp16_fps_p50": 21.27,
+      "fp16_p50_ms": 47.015,
+      "fp16_p95_ms": 57.564,
+      "map50": 0.9646,
+      "map50_95": 0.6513,
+      "params": 32826626,
+      "per_class_ap50": {
+        "airplane": 0.9999,
+        "baseball_diamond": 0.9973,
+        "basketball_court": 0.9767,
+        "bridge": 0.8989,
+        "ground_track_field": 0.9962,
+        "harbor": 0.9206,
+        "ship": 0.9005,
+        "storage_tank": 0.9999,
+        "tennis_court": 0.9968,
+        "vehicle": 0.959
+      },
+      "precision": 0.9389,
+      "recall": 0.9371,
+      "train_seconds": 877.3,
+      "weights_mb": 63.186
+    },
+    "yolo11m": {
+      "architecture": "CNN + NMS",
+      "fp16_fps_p50": 59.01,
+      "fp16_p50_ms": 16.947,
+      "fp16_p95_ms": 18.274,
+      "map50": 0.9562,
+      "map50_95": 0.6528,
+      "params": 20060718,
+      "per_class_ap50": {
+        "airplane": 0.9999,
+        "baseball_diamond": 0.9997,
+        "basketball_court": 1.0,
+        "bridge": 0.8449,
+        "ground_track_field": 1.0,
+        "harbor": 0.9495,
+        "ship": 0.8565,
+        "storage_tank": 1.0,
+        "tennis_court": 0.9504,
+        "vehicle": 0.9615
+      },
+      "precision": 0.9623,
+      "recall": 0.9198,
+      "train_seconds": 457.5,
+      "weights_mb": 38.644
+    },
+    "yolo11n": {
+      "architecture": "CNN + NMS",
+      "fp16_fps_p50": 76.88,
+      "fp16_p50_ms": 13.008,
+      "fp16_p95_ms": 14.246,
+      "map50": 0.9346,
+      "map50_95": 0.6066,
+      "params": 2607070,
+      "per_class_ap50": {
+        "airplane": 0.9877,
+        "baseball_diamond": 0.9987,
+        "basketball_court": 0.8899,
+        "bridge": 0.8626,
+        "ground_track_field": 1.0,
+        "harbor": 0.9334,
+        "ship": 0.8291,
+        "storage_tank": 0.9999,
+        "tennis_court": 0.9453,
+        "vehicle": 0.8993
+      },
+      "precision": 0.9225,
+      "recall": 0.89,
+      "train_seconds": 153.8,
+      "weights_mb": 5.247
+    }
+  },
+  "schema": "yolo_edge_bench.nwpu_vhr10_imint_t4.v1",
+  "split": {
+    "classes": [
+      "airplane",
+      "ship",
+      "storage_tank",
+      "baseball_diamond",
+      "tennis_court",
+      "basketball_court",
+      "ground_track_field",
+      "harbor",
+      "bridge",
+      "vehicle"
+    ],
+    "image_sha_overlap": 0,
+    "num_classes": 10,
+    "split_manifest_sha256": "5a6350b87ea34d5b1c6ae9e632993f0acad920d8376b962249165024e2e4e553",
+    "train_gt_boxes": 3044,
+    "train_images": 520,
+    "val_gt_boxes": 852,
+    "val_images": 130,
+    "val_small_gt_boxes_lt_32sq": 45,
+    "zero_leakage": true
+  },
+  "tiling_yolo11n": {
+    "full_frame_640": {
+      "gt_boxes": 852,
+      "images": 130,
+      "matched_boxes": 800,
+      "overall_precision": 0.9153,
+      "overall_recall": 0.939,
+      "p50_ms": 16.42,
+      "pred_boxes": 874,
+      "small_gt_boxes": 45,
+      "small_matched_boxes": 41,
+      "small_object_recall": 0.9111
+    },
+    "overall_recall_delta_pp": 0.47,
+    "small_object_recall_delta_pp": 8.89,
+    "tiled_2x2_overlap20_640": {
+      "gt_boxes": 852,
+      "images": 130,
+      "matched_boxes": 804,
+      "overall_precision": 0.7302,
+      "overall_recall": 0.9437,
+      "p50_ms": 20.64,
+      "pred_boxes": 1101,
+      "small_gt_boxes": 45,
+      "small_matched_boxes": 45,
+      "small_object_recall": 1.0
+    }
+  },
+  "training_config": {
+    "epochs": 25,
+    "imgsz": 640,
+    "seed": 42
+  }
+}
